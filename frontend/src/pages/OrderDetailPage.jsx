@@ -13,6 +13,7 @@ import {
 import { Link, useParams } from 'react-router-dom';
 import api, { imageUrl } from '../api/client';
 import Loading from '../components/Loading';
+import OrderReviews from '../components/OrderReviews';
 import { useUiFeedback } from '../context/UiFeedbackContext';
 import { useFetch } from '../hooks/useFetch';
 import { money, orderCode, paymentStatusText, paymentText, statusText, statusTone } from '../utils/format';
@@ -152,6 +153,8 @@ export default function OrderDetailPage() {
                 ))}
               </div>
             </section>
+
+            {statusKey === 'COMPLETED' && items.length > 0 && <OrderReviews items={items} />}
 
             {data.payment_method === 'BANK_TRANSFER' && data.payment_status !== 'PAID' && !isCancelled && (
               <section className="order-detail-card order-payment-qr">

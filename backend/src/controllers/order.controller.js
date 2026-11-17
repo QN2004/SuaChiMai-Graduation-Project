@@ -45,7 +45,7 @@ const orderDetailSql = `
   SELECT o.*, JSON_ARRAYAGG(JSON_OBJECT(
     'id', od.id, 'product_id', od.product_id, 'product_name', od.product_name,
     'price', od.price, 'quantity', od.quantity, 'total_price', od.total_price,
-    'image', p.image
+    'image', p.image, 'slug', p.slug, 'base_name', p.name
   )) AS items
   FROM orders o
   LEFT JOIN order_details od ON od.order_id=o.id

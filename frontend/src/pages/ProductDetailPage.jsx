@@ -10,6 +10,7 @@ import { money } from '../utils/format';
 import { formatDate, offlineInfo, stockLabel } from '../utils/expiry';
 import { useBabyCheck } from '../hooks/useBabyCheck';
 import BabyWarnings from '../components/BabyWarnings';
+import { Stars } from '../components/OrderReviews';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
@@ -210,7 +211,7 @@ export default function ProductDetailPage() {
                   {reviews.data?.length ? reviews.data.map((review) => (
                     <div className="review" key={review.id}>
                       <b>{review.full_name}</b>
-                      <div className="small muted">{review.rating}/5</div>
+                      <Stars value={Number(review.rating)} size={14} />
                       <p>{review.comment}</p>
                     </div>
                   )) : <div className="detail-empty-review">Chưa có đánh giá cho sản phẩm này.</div>}

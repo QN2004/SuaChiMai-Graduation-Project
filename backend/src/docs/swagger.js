@@ -494,6 +494,14 @@ const spec = {
         responses: { 200: { description: 'OK' } }
       }
     },
+    '/api/reviews/mine': {
+      get: {
+        tags: ['Reviews'],
+        summary: 'Đánh giá của khách đang đăng nhập (kể cả đang ẩn)',
+        security: bearer,
+        responses: { 200: { description: 'Danh sách { id, product_id, rating, comment, status, created_at }' } }
+      }
+    },
     '/api/reviews': {
       post: {
         tags: ['Reviews'],

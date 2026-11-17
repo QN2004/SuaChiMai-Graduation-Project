@@ -389,3 +389,35 @@
 .sold-out-banner.is-offline { background: #fff7ec; border-color: #fcd9a8; }
 .sold-out-banner.is-offline strong { color: #9a3412; }
 .block-chip { display: flex; width: fit-content; margin-top: 4px; }
+
+/* Đánh giá sản phẩm trong đơn đã hoàn thành */
+.review-stars { display: inline-flex; gap: 2px; color: #d7dde0; vertical-align: middle; }
+.review-stars .on { color: #f5a524; }
+.order-review-card { overflow: hidden; }
+.order-review-list { list-style: none; margin: 0; padding: 0; }
+.order-review-list > li { padding: 16px 22px; border-top: 1px solid #eef3f4; }
+.order-review-list > li:first-child { border-top: 0; }
+.order-review-head { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.order-review-head img { width: 54px; height: 54px; object-fit: contain; border-radius: 12px; background: #f7fafb; border: 1px solid #e8eff1; }
+.order-review-head strong { display: block; color: #173640; font-size: 14px; line-height: 1.4; }
+.order-review-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+.order-review-mine p { flex-basis: 100%; margin: 0; color: #4d6169; font-size: 13px; }
+.order-review-open { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.review-form { margin: 14px 0 2px 68px; padding: 14px 16px; border-radius: 16px; background: var(--soft-pink); }
+.review-form textarea { width: 100%; margin-top: 10px; padding: 10px 12px; border: 1px solid #e7d3dc; border-radius: 12px; font: inherit; font-size: 14px; resize: vertical; background: #fff; }
+.review-form textarea:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
+.review-form-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.review-form-actions small { margin-right: auto; color: #8a9aa1; font-size: 12px; }
+.star-picker { display: flex; align-items: center; gap: 2px; }
+.star-picker button { border: 0; background: none; padding: 2px; cursor: pointer; color: #d7dde0; line-height: 0; border-radius: 6px; transition: transform .12s, color .12s; }
+.star-picker button.on { color: #f5a524; }
+.star-picker button:hover { transform: scale(1.12); }
+.star-picker button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.star-picker-text { margin-left: 10px; font-size: 13px; font-weight: 700; color: #4d6169; }
+@media (max-width: 640px) {
+  .order-review-list > li { padding: 14px 16px; }
+  .order-review-head { grid-template-columns: 46px minmax(0, 1fr); }
+  .order-review-head img { width: 46px; height: 46px; }
+  .order-review-open { grid-column: 1 / -1; justify-content: center; }
+  .review-form { margin-left: 0; }
+}
