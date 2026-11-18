@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc Sữa Chi Mai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --surface-2: #f1eee7;
+  --ink: #1f2328;
+  --ink-2: #4b5260;
+  --ink-3: #7a8190;
+  --line: #ddd8cc;
+  --edge: #8f897d;
+  --accent: #d9480f;
+  --accent-soft: #ffeadc;
+
+  --c-actor: #5c6370;   --c-actor-bg: #f1f1ee;
+  --c-edge: #b86e00;    --c-edge-bg: #fff4dc;
+  --c-fe: #1c6dd0;      --c-fe-bg: #e6f0fd;
+  --c-be: #2b8a3e;      --c-be-bg: #e6f5e9;
+  --c-data: #7048e8;    --c-data-bg: #efe9ff;
+  --c-ai: #c2255c;      --c-ai-bg: #fde8f0;
+  --c-ext: #6b7280;     --c-ext-bg: #f6f6f6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161a; --surface: #1c1f25; --surface-2: #23272e;
+    --ink: #e8e9ec; --ink-2: #b4b9c3; --ink-3: #868d99;
+    --line: #333944; --edge: #737b88; --accent: #ff8a4c; --accent-soft: #3a2418;
+    --c-actor: #b4b9c3; --c-actor-bg: #262a31;
+    --c-edge: #f2b84b;  --c-edge-bg: #2e2716;
+    --c-fe: #6aa8ff;    --c-fe-bg: #172438;
+    --c-be: #63c77a;    --c-be-bg: #15291b;
+    --c-data: #a98bff;  --c-data-bg: #221b38;
+    --c-ai: #f472a6;    --c-ai-bg: #33172a;
+    --c-ext: #a0a7b3;   --c-ext-bg: #22252b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161a; --surface: #1c1f25; --surface-2: #23272e;
+  --ink: #e8e9ec; --ink-2: #b4b9c3; --ink-3: #868d99;
+  --line: #333944; --edge: #737b88; --accent: #ff8a4c; --accent-soft: #3a2418;
+  --c-actor: #b4b9c3; --c-actor-bg: #262a31;
+  --c-edge: #f2b84b;  --c-edge-bg: #2e2716;
+  --c-fe: #6aa8ff;    --c-fe-bg: #172438;
+  --c-be: #63c77a;    --c-be-bg: #15291b;
+  --c-data: #a98bff;  --c-data-bg: #221b38;
+  --c-ai: #f472a6;    --c-ai-bg: #33172a;
+  --c-ext: #a0a7b3;   --c-ext-bg: #22252b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .86em; }
+.wrap { max-width: 1360px; margin: 0 auto; padding: 28px 24px 64px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+h1 { font-size: clamp(24px, 3vw, 34px); line-height: 1.2; margin: 4px 0 6px; font-weight: 700; }
+.lede { color: var(--ink-2); margin: 0; max-width: 760px; }
+.theme-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
+}
+
+/* Tabs: thẻ đánh số */
+.tabs { display: grid; gap: 10px; margin: 22px 0 16px; }
+.tab-group { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.tab-group-label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding-top: 12px; }
+.tab-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.tab {
+  font: inherit; text-align: left; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2);
+  padding: 10px 12px 11px; border-radius: 12px; position: relative;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.tab:hover { border-color: var(--ink-3); color: var(--ink); }
+.tab .no { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; color: var(--ink-3); }
+.tab .name { display: block; font-weight: 600; font-size: 14.5px; color: var(--ink); line-height: 1.3; margin-top: 2px; }
+.tab .meta { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tab[aria-selected="true"] .no { color: var(--accent); }
+.tab[aria-selected="true"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.tab:focus-visible, .theme-btn:focus-visible, .ctrl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.scene { background: var(--surface); border: 1.5px solid var(--accent); border-radius: 16px; padding: 18px 20px 20px; }
+.scene.enter { animation: fadeIn .28s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .scene.enter { animation: none; } }
+.scene-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; align-items: baseline; margin-bottom: 12px; }
+.scene-head h2 { margin: 0; font-size: 22px; }
+.scene-head h2 small { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .08em; display: block; text-transform: uppercase; }
+.scene-head p { margin: 0; color: var(--ink-3); font-size: 14px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.figure svg { display: block; width: 100%; height: auto; }
+
+/* Thanh điều khiển bước: dính đáy màn hình để sơ đồ dài vẫn thấy chú thích */
+#stepper:not(:empty) { position: sticky; bottom: 12px; z-index: 2; margin-top: 12px; background: var(--surface); border-radius: 14px; padding: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.14); border: 1px solid var(--line); }
+#stepper .ctrl { margin-top: 0; }
+.ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; background: var(--surface-2); border-radius: 12px; }
+.ctrl button {
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 7px 14px; border-radius: 9px;
+}
+.ctrl button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ctrl button:disabled { opacity: .4; cursor: default; }
+.ctrl .count { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2); min-width: 86px; text-align: center; }
+.ctrl .spacer { flex: 1; }
+.ctrl .kbd { font-size: 12px; color: var(--ink-3); }
+.caption { margin-top: 10px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: 15px; min-height: 52px; }
+.caption b { color: var(--accent); margin-right: 6px; }
+
+.side h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 2px 0 8px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 7px 8px; border-radius: 9px; cursor: pointer; font-size: 13.5px; color: var(--ink-3); }
+.steps li.done { color: var(--ink-2); }
+.steps li.cur { background: var(--accent-soft); color: var(--ink); font-weight: 500; }
+.steps li:hover { background: var(--surface-2); }
+.steps li.cur:hover { background: var(--accent-soft); }
+.steps .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; border: 1.5px solid var(--line); color: var(--ink-3); background: var(--surface); }
+.steps li.done .n { border-color: var(--ink-3); color: var(--ink-2); }
+.steps li.cur .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.side p { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+.side .layer { border-left: 3px solid var(--c); padding: 2px 0 2px 10px; margin-bottom: 12px; }
+.side .layer b { display: block; color: var(--ink); font-size: 14.5px; }
+.kv { display: grid; grid-template-columns: 86px 1fr; gap: 6px 10px; font-size: 13.5px; margin: 10px 0; }
+.kv dt { color: var(--ink-3); }
+.kv dd { margin: 0; color: var(--ink); word-break: break-word; }
+.back { font: inherit; font-size: 13px; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; }
+.hint { font-size: 12.5px; color: var(--ink-3); border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 4px; }
+
+/* SVG chung */
+svg text { font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+.box rect { stroke-width: 1.6; }
+.box .t { font-weight: 700; font-size: 15px; fill: var(--ink); }
+.box .s { font-size: 12.5px; fill: var(--ink-2); }
+.pill rect { fill: var(--surface); stroke-width: 1.3; }
+.pill text { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.k-actor rect { fill: var(--c-actor-bg); stroke: var(--c-actor); }
+.k-edge rect { fill: var(--c-edge-bg); stroke: var(--c-edge); stroke-dasharray: 5 4; }
+.k-fe rect { fill: var(--c-fe-bg); stroke: var(--c-fe); }
+.k-be rect { fill: var(--c-be-bg); stroke: var(--c-be); }
+.k-data rect { fill: var(--c-data-bg); stroke: var(--c-data); }
+.k-ai rect { fill: var(--c-ai-bg); stroke: var(--c-ai); }
+.k-ext rect { fill: var(--c-ext-bg); stroke: var(--c-ext); stroke-dasharray: 4 3; }
+.pill.k-be rect { fill: var(--surface); }
+.clickable { cursor: pointer; }
+.clickable:focus { outline: none; }
+.clickable:focus-visible rect, .clickable.sel rect { stroke: var(--accent); stroke-width: 2.6; }
+.band { fill: var(--surface-2); }
+.band-label { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; fill: var(--ink-3); }
+.arrow { fill: none; stroke: var(--edge); stroke-width: 2; }
+.arrow.dashed { stroke-dasharray: 6 5; }
+.alabel { font-size: 12.5px; fill: var(--ink-2); font-weight: 500; }
+.alabel-bg { fill: var(--surface); }
+
+/* Hình tĩnh */
+.fx rect { stroke-width: 1.5; }
+.fx .t { font-weight: 700; font-size: 13.5px; fill: var(--ink); }
+.fx .t.m { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; }
+.fx .t.sm { font-size: 12.5px; font-weight: 600; }
+.fx .s { font-size: 12px; fill: var(--ink-2); }
+.fx .code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 600; fill: var(--ink-3); letter-spacing: .02em; }
+.fx rect[fill="none"] { stroke: inherit; }
+.k-actor rect[fill="none"] { stroke: var(--c-actor); } .k-be rect[fill="none"] { stroke: var(--c-be); } .k-ai rect[fill="none"] { stroke: var(--c-ai); }
+.arrow.on { stroke: var(--accent); stroke-width: 2.4; }
+.ent .bd { fill: var(--surface); stroke: var(--c-data); stroke-width: 1.4; }
+.ent .hd { fill: var(--c-data-bg); stroke: var(--c-data); stroke-width: 1.4; }
+.ent.hl .bd, .ent.hl .hd { stroke: var(--accent); stroke-width: 2; }
+.ent .nm { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; font-size: 12.5px; fill: var(--ink); }
+.ent .col { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; fill: var(--ink-2); }
+.ent .tag { font-size: 9.5px; font-weight: 700; fill: var(--ink-3); }
+.rel { stroke: var(--edge); stroke-width: 1.6; fill: none; }
+.rel.hl { stroke: var(--accent); stroke-width: 2.4; }
+.card-l { font-size: 12px; font-weight: 700; fill: var(--ink-2); }
+.note { font-size: 12.5px; fill: var(--ink-2); }
+.steps.plain li { cursor: default; color: var(--ink-2); }
+.steps.plain li:hover { background: none; }
+
+/* Sequence */
+.lane-head rect { stroke-width: 1.6; }
+.lane-head .t { font-weight: 700; font-size: 14px; fill: var(--ink); }
+.lane-head .s { font-size: 11.5px; fill: var(--ink-3); }
+.lifeline { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.row { cursor: pointer; transition: opacity .2s; }
+.row .hit { fill: transparent; }
+.row .hl { fill: transparent; }
+.row .num circle { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.row .num text { font-size: 12px; font-weight: 700; fill: var(--ink-3); }
+.row .msg { stroke: var(--edge); stroke-width: 2; fill: none; }
+.row .msg.res { stroke-dasharray: 6 5; }
+.row .act { fill: var(--surface); stroke: var(--edge); stroke-width: 1.6; }
+.row .lab { font-size: 13px; font-weight: 500; fill: var(--ink); }
+.row .lab-bg { fill: var(--surface); }
+.row.future { opacity: .16; }
+.row.done .num circle { stroke: var(--ink-3); }
+.row.done .num text { fill: var(--ink-2); }
+.row.cur .hl { fill: var(--accent-soft); }
+.row.cur .lab-bg { fill: var(--accent-soft); }
+.row.cur .msg, .row.cur .act { stroke: var(--accent); stroke-width: 2.8; }
+.row.cur .num circle { fill: var(--accent); stroke: var(--accent); }
+.row.cur .num text { fill: #fff; }
+.row.cur .lab { font-weight: 700; }
+.row:hover .hit { fill: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-3); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 22px; height: 0; border-top: 2px solid var(--edge); display: inline-block; }
+.legend i.d { border-top-style: dashed; }
+
+/* Phần dưới */
+section.more { margin-top: 36px; }
+section.more h2 { font-size: 20px; margin: 0 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; border-top: 4px solid var(--c); }
+.card h3 { font-size: 15px; margin: 0 0 6px; }
+.card ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; }
+.card li { margin: 2px 0; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-3); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+.principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.principles div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: var(--ink-2); }
+.principles b { color: var(--ink); display: block; margin-bottom: 4px; font-size: 15px; }
+footer { margin-top: 32px; color: var(--ink-3); font-size: 12.5px; }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+  .tab-group { grid-template-columns: 1fr; gap: 4px; }
+  .tab-group-label { padding-top: 0; }
+  .tab-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 18px 16px 48px; }
+  .tab-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scene { padding: 14px 12px 16px; }
+  .ctrl .kbd { display: none; }
+  td:first-child { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Demo · Phần 1</div>
+      <h1>Kiến trúc hệ thống Sữa Chi Mai</h1>
+      <p class="lede">Website bán sữa có quản lý lô – hạn sử dụng (FEFO), hồ sơ bé và trợ lý AI “Mai”. Xem tổng quan các thành phần, sau đó chọn từng kịch bản để đi qua luồng xử lý theo từng bước.</p>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs" aria-label="Kịch bản"></nav>
+
+  <div class="scene" id="scene">
+    <div class="scene-head"><h2 id="sceneTitle"></h2><p id="sceneSub"></p></div>
+    <div class="layout">
+      <div>
+        <div class="figure" id="figure"></div>
+        <div id="stepper"></div>
+      </div>
+      <aside class="side" id="side" aria-live="polite"></aside>
+    </div>
+  </div>
+
+  <section class="more">
+    <h2>Công nghệ theo tầng</h2>
+    <div class="cards">
+      <div class="card" style="--c:var(--c-fe)"><h3>Giao diện</h3><ul>
+        <li>React 18 + React Router 6, build bằng Vite</li>
+        <li>Ant Design 6, Recharts (biểu đồ admin)</li>
+        <li>Axios: gắn JWT từ <code>localStorage</code>, tự đăng xuất khi 401</li>
+        <li>Context: Auth, Cart, UI feedback</li>
+      </ul></div>
+      <div class="card" style="--c:var(--c-be)"><h3>Máy chủ API</h3><ul>
+        <li>Node.js, Express 4 (ES modules)</li>
+        <li>JWT + bcryptjs, express-validator</li>
+        <li>multer (ảnh sản phẩm, ảnh gửi trợ lý)</li>
+        <li>Swagger UI tại <code>/api/docs</code></li>
+      </ul></div>
+      <div class="card" style="--c:var(--c-data)"><h3>Dữ liệu</h3><ul>
+        <li>MySQL 8, CSDL <code>milk_store</code>, 11 bảng</li>
+        <li>mysql2 connection pool (10 kết nối)</li>
+        <li>Transaction + <code>SELECT … FOR UPDATE</code> khi đặt hàng</li>
+        <li>Ảnh lưu trên volume <code>src/uploads</code></li>
+      </ul></div>
+      <div class="card" style="--c:var(--c-ai)"><h3>Trí tuệ nhân tạo</h3><ul>
+        <li>Dify tự host, ứng dụng <em>advanced-chat</em> “AI Assistant”</li>
+        <li>Question Classifier 8 nhóm → RAG hoặc HTTP tool</li>
+        <li>Weaviate lưu 6 bộ tri thức PDF</li>
+        <li>LLM qua OpenRouter: Gemini 2.5 Flash cho mọi bước, DeepSeek gợi ý câu hỏi tiếp</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>Dịch vụ Docker Compose</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Dịch vụ</th><th>Cổng</th><th>Vai trò</th></tr></thead>
+      <tbody>
+        <tr><td><code>suachimai-frontend</code></td><td>3000 → 80</td><td>Nginx phục vụ bản build React; proxy <code>/api</code>, <code>/uploads</code> sang backend; fallback SPA về <code>index.html</code>.</td></tr>
+        <tr><td><code>suachimai-backend</code></td><td>5000</td><td>REST API Express; chờ <code>db-init</code> xong và Dify nginx khởi động; chạy job đồng bộ tồn kho mỗi giờ.</td></tr>
+        <tr><td><code>suachimai-mysql</code></td><td>3306</td><td>MySQL 8, múi giờ Asia/Ho_Chi_Minh, healthcheck bằng <code>mysqladmin ping</code>.</td></tr>
+        <tr><td><code>suachimai-db-init</code></td><td>—</td><td>Chạy một lần: <code>docker-init.sh</code> nạp <code>milk_store.sql</code> và <code>seed_data.sql</code>.</td></tr>
+        <tr><td>Dify (<code>api</code>, <code>worker</code>, <code>web</code>, <code>nginx</code>, <code>plugin_daemon</code>, <code>sandbox</code>)</td><td>3080 (nginx)</td><td>Nền tảng AI, được <code>include</code> từ <code>dify/docker-compose.yaml</code>; backend gọi qua <code>http://nginx/v1</code>.</td></tr>
+        <tr><td>Dify (<code>db_postgres</code>, <code>redis</code>, <code>weaviate</code>)</td><td>nội bộ</td><td>Metadata ứng dụng, hàng đợi Celery, vector store cho tri thức.</td></tr>
+        <tr><td><code>suachimai-cloudflared</code> <span style="color:var(--ink-3)">(profile tools)</span></td><td>—</td><td>Cloudflare Tunnel: <code>suachimai.store</code>, <code>api.suachimai.store</code>, <code>dify.suachimai.store</code>.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="more">
+    <h2>Nguyên tắc thiết kế</h2>
+    <div class="principles">
+      <div><b>Giá và HSD luôn lấy từ CSDL</b>Trợ lý AI chỉ trả về mã sản phẩm/đơn (<code>[[PRODUCT_IDS]]</code>, <code>[[ORDER_IDS]]</code>); backend đọc lại MySQL để dựng thẻ sản phẩm, giá, HSD, cảnh báo cho bé. Mô hình không tự “bịa” giá.</div>
+      <div><b>Xuất kho theo FEFO</b>Mỗi đơn chia số lượng vào các lô có HSD gần nhất trước và ghi lại vào <code>order_detail_batches</code>; hủy đơn trả hàng về đúng lô đã lấy.</div>
+      <div><b>Chỉ bán lô còn đủ hạn dùng</b>Lô phải còn ≥ số ngày dùng hết sản phẩm + số ngày giao (mặc định 7). Lô cận date (≤ 15% vòng đời) được giảm 10–30%; lô không đủ hạn bị khóa bán online.</div>
+      <div><b>Khóa AI nằm sau backend</b>Trình duyệt chỉ gọi <code>/api/chat/messages</code>; <code>DIFY_API_KEY</code> chỉ có trên máy chủ. Token của khách được chuyển cho Dify để tra đúng đơn của chính khách đó.</div>
+      <div><b>Xác thực không trạng thái</b>JWT trong header <code>Authorization: Bearer</code>; middleware <code>auth</code>, <code>optionalAuth</code>, <code>adminOnly</code> kiểm tra tài khoản còn hoạt động ở mỗi yêu cầu.</div>
+      <div><b>Một lệnh để chạy</b><code>docker compose up</code> dựng toàn bộ: CSDL có dữ liệu mẫu, API, web và nền tảng AI theo đúng thứ tự phụ thuộc.</div>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>Bảo mật</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Lớp</th><th>Biện pháp đang áp dụng</th></tr></thead>
+      <tbody>
+        <tr><td>Mật khẩu</td><td>Băm bằng bcrypt (cost 10), không lưu và không trả về mật khẩu gốc.</td></tr>
+        <tr><td>Phiên đăng nhập</td><td>JWT ký bằng <code>JWT_SECRET</code>, hết hạn sau 7 ngày. Mỗi request kiểm tra lại tài khoản trong CSDL, tài khoản bị khóa mất quyền ngay.</td></tr>
+        <tr><td>Phân quyền</td><td>Hai vai trò <code>user</code> / <code>admin</code>; mọi API quản trị qua <code>auth</code> + <code>adminOnly</code>; frontend chặn thêm bằng ProtectedRoute. Khách chỉ xem và hủy được đơn của chính mình.</td></tr>
+        <tr><td>Dữ liệu đầu vào</td><td>express-validator cho đăng ký, đăng nhập, sản phẩm…; mọi câu SQL dùng tham số (<code>?</code>) chống SQL injection; ràng buộc CHECK trong CSDL.</td></tr>
+        <tr><td>Tải tệp</td><td>Chỉ nhận ảnh: ảnh sản phẩm ≤ 5 MB (chỉ admin); ảnh gửi trợ lý ≤ 8 MB, chỉ JPG/PNG/WebP, giữ trong bộ nhớ, không ghi đĩa. Tên tệp được đặt lại ngẫu nhiên.</td></tr>
+        <tr><td>Đồng thời</td><td>Đặt hàng trong transaction, khóa lô bằng <code>SELECT … FOR UPDATE</code>: hai khách mua cùng lúc không bán quá số lượng.</td></tr>
+        <tr><td>Trợ lý AI</td><td><code>DIFY_API_KEY</code> chỉ ở máy chủ. Đơn hàng chỉ tra bằng token của chính khách. Hồ sơ bé gửi cho AI không kèm tên, email, số điện thoại phụ huynh. Giá và HSD không lấy từ lời mô hình.</td></tr>
+        <tr><td>Mạng</td><td>Cloudflare Tunnel: không mở cổng máy chủ ra Internet, HTTPS do Cloudflare cấp.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="principles" style="margin-top:12px">
+      <div><b>Giới hạn hiện tại → hướng cải thiện</b>
+        • CORS đang mở cho mọi nguồn (<code>origin: '*'</code>) → giới hạn về tên miền của cửa hàng.<br>
+        • JWT lưu trong <code>localStorage</code>, có thể bị đọc nếu trang dính XSS → chuyển sang cookie httpOnly.<br>
+        • <code>JWT_SECRET</code> và mật khẩu MySQL đang ghi thẳng trong <code>docker-compose.yml</code> → đưa vào <code>.env</code> / secret.<br>
+        • Chưa giới hạn tần suất (rate limit) cho đăng nhập và chat → thêm express-rate-limit.<br>
+        • Ảnh được kiểm tra theo kiểu MIME do trình duyệt khai báo → kiểm tra thêm nội dung tệp.</div>
+    </div>
+  </section>
+
+  <footer>Nguồn: <code>docker-compose.yml</code>, <code>backend/src</code>, <code>frontend/src</code>, <code>database/*.sql</code>, <code>docs/ai/AI Assistant.ifpkg</code>.</footer>
+</div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const txt = (parent, x, y, cls, s, anchor) => {
+    const t = el('text', { x, y, class: cls }, parent);
+    if (anchor) t.setAttribute('text-anchor', anchor);
+    t.textContent = s;
+    return t;
+  };
+  // Nền chữ để nhãn không bị đường kẻ cắt ngang.
+  const backdrop = (g, t, cls, pad = 4) => {
+    const b = t.getBBox();
+    const r = el('rect', { x: b.x - pad, y: b.y - 1, width: b.width + pad * 2, height: b.height + 2, rx: 4, class: cls });
+    g.insertBefore(r, t);
+  };
+  const marker = (svg, id, color) => {
+    const defs = svg.querySelector('defs') || el('defs', {}, svg);
+    const m = el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+    el('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }, m);
+  };
+
+  // ---------- Chi tiết thành phần ----------
+  const info = {
+    shopper: { title: 'Khách hàng', role: 'Xem sản phẩm, quản lý hồ sơ bé, đặt hàng, theo dõi đơn, đánh giá và hỏi trợ lý Mai. Khách chưa đăng nhập vẫn xem hàng và chat được.', tech: 'Trình duyệt máy tính / điện thoại', files: 'frontend/src/pages/*' },
+    admin: { title: 'Quản trị viên', role: 'Quản lý danh mục, sản phẩm, lô hàng, đơn hàng, người dùng, đánh giá và liên hệ; xem thống kê.', tech: 'Khu /admin, đăng nhập tại /admin/login', files: 'frontend/src/pages/admin/*' },
+    frontend: { title: 'Frontend · suachimai-frontend', role: 'Nginx phục vụ ứng dụng React đã build và làm reverse proxy: /api/* và /uploads/* chuyển sang backend, các đường dẫn khác trả index.html cho React Router.', tech: 'Nginx, React 18, Vite, Ant Design, Axios', port: '3000 → 80', files: 'frontend/nginx.conf, frontend/src/App.jsx' },
+    backend: { title: 'Backend · suachimai-backend', role: 'REST API trung tâm. Toàn bộ quy tắc nghiệp vụ (giá, lô – HSD, FEFO, hồ sơ bé, phân quyền) nằm ở đây.', tech: 'Node.js, Express 4, mysql2, jsonwebtoken, multer, Swagger UI', port: '5000 (/api/docs)', files: 'backend/src/server.js' },
+    m_auth: { title: 'Xác thực · JWT', role: 'Đăng ký, đăng nhập (bcrypt), hồ sơ cá nhân. Middleware auth / optionalAuth / adminOnly kiểm tra token và trạng thái tài khoản.', tech: '/api/auth', files: 'controllers/auth.controller.js, middlewares/auth.js' },
+    m_catalog: { title: 'Sản phẩm · Danh mục · Thương hiệu', role: 'Lọc nhiều danh mục, thương hiệu, giá; sản phẩm nổi bật/mới/bán chạy. Gắn HSD lô đang bán và nhãn “cận date”.', tech: '/api/products, /api/categories, /api/brands', files: 'controllers/product.controller.js' },
+    m_order: { title: 'Đơn hàng · FEFO', role: 'Xem trước giá, tạo đơn trong transaction (khóa lô, chia theo HSD gần nhất), chuyển trạng thái, hủy đơn trả hàng về đúng lô.', tech: '/api/orders · COD / BANK_TRANSFER', files: 'controllers/order.controller.js' },
+    m_batch: { title: 'Lô · Hạn sử dụng', role: 'Nhập lô (số lô, NSX, HSD, số lượng), phân loại NORMAL / NEAR_EXPIRY / BLOCKED / EXPIRED, đặt % giảm lô cận date. Job đồng bộ tồn chạy mỗi giờ.', tech: '/api/batches · NEAR_EXPIRY_PERCENT=15, DELIVERY_DAYS=7', files: 'controllers/batch.controller.js, utils/expiry.js, services/stock.service.js' },
+    m_baby: { title: 'Hồ sơ bé', role: 'Tính tháng tuổi, giai đoạn sữa, size bỉm; gợi ý sản phẩm phù hợp, cảnh báo giỏ hàng (dị ứng, độ tuổi), nhắc mua lại.', tech: '/api/babies', files: 'controllers/baby.controller.js, utils/babyAdvice.js' },
+    m_chat: { title: 'Cổng trợ lý AI', role: 'Nhận câu hỏi/ảnh, đính kèm hồ sơ bé và token khách, gọi Dify, rồi dựng thẻ sản phẩm / so sánh / đơn hàng từ CSDL.', tech: '/api/chat/messages', files: 'controllers/chat.controller.js, services/dify.service.js' },
+    m_stat: { title: 'Thống kê', role: 'Dashboard, doanh thu theo tháng, bán chạy, tồn thấp, cảnh báo hạn sử dụng.', tech: '/api/statistics (adminOnly)', files: 'controllers/statistic.controller.js' },
+    m_other: { title: 'Đánh giá · Liên hệ · Người dùng · Upload', role: 'Khách gửi đánh giá, liên hệ; admin duyệt đánh giá, phản hồi liên hệ, khóa/mở tài khoản, tải ảnh sản phẩm.', tech: '/api/reviews, /api/contacts, /api/users, /api/upload', files: 'controllers/review, contact, user.controller.js' },
+    mysql: { title: 'MySQL · suachimai-mysql', role: '11 bảng: users, baby_profiles, categories, brands, products, product_batches, orders, order_details, order_detail_batches, reviews, contacts. db-init nạp schema và dữ liệu mẫu lần đầu.', tech: 'MySQL 8.0', port: '3306', files: 'database/milk_store.sql, seed_data.sql' },
+    uploads: { title: 'Volume ảnh', role: 'Ảnh sản phẩm được lưu trên thư mục gắn từ máy chủ, không mất khi build lại image; phục vụ qua /uploads.', tech: 'Docker bind mount', files: 'backend/src/uploads' },
+    dify: { title: 'Dify (tự host)', role: 'Chạy workflow trợ lý Mai: phân loại câu hỏi 8 nhóm, truy xuất tri thức từ 6 tài liệu PDF (Weaviate), gọi ngược API cửa hàng, sinh câu trả lời bằng LLM.', tech: 'api, worker, web, nginx, plugin_daemon, sandbox, PostgreSQL, Redis, Weaviate', port: '3080 (nginx)', files: 'dify/docker-compose.yaml, docs/ai/AI Assistant.ifpkg' },
+    openrouter: { title: 'OpenRouter', role: 'Cổng gọi mô hình ngôn ngữ: Gemini 2.5 Flash cho mọi bước của workflow (viết lại, phân loại, phân tích, trả lời); DeepSeek tạo câu hỏi gợi ý tiếp theo; cung cấp embedding cho tri thức.', tech: 'Plugin langgenius/openrouter', files: 'docs/ai/AI Assistant.ifpkg' },
+    vietqr: { title: 'VietQR', role: 'Sinh ảnh QR chuyển khoản theo số tiền và mã đơn. Trình duyệt tải ảnh trực tiếp.', tech: 'img.vietqr.io', files: 'frontend/src/utils/payment.js' },
+    cloudflare: { title: 'Cloudflare Tunnel', role: 'Đưa hệ thống ra Internet không cần mở cổng: suachimai.store, api.suachimai.store, dify.suachimai.store.', tech: 'cloudflared (profile tools)', files: 'cloudflared/config.yml' }
+  };
+
+  // ---------- Tổng quan: sơ đồ phân tầng ----------
+  function drawOverview(host, onPick) {
+    const svg = el('svg', { viewBox: '0 0 1000 640', role: 'img', 'aria-label': 'Sơ đồ phân tầng hệ thống Sữa Chi Mai' });
+    host.appendChild(svg);
+    marker(svg, 'ovArr', 'var(--edge)');
+
+    const bands = [
+      ['NGƯỜI DÙNG', 10, 92], ['TRÌNH BÀY', 130, 92], ['NGHIỆP VỤ', 260, 190], ['DỮ LIỆU · AI', 488, 140]
+    ];
+    bands.forEach(([label, y, h]) => {
+      el('rect', { x: 0, y, width: 1000, height: h, rx: 12, class: 'band' }, svg);
+      txt(svg, 18, y + 22, 'band-label', label);
+    });
+
+    const box = (id, kind, x, y, w, h, t, s, cls = 'box') => {
+      const g = el('g', { class: `${cls} k-${kind} clickable`, tabindex: 0, role: 'button', 'aria-label': t, 'data-id': id }, svg);
+      el('rect', { x, y, width: w, height: h, rx: cls === 'pill' ? 8 : 12 }, g);
+      if (cls === 'pill') txt(g, x + w / 2, y + h / 2 + 4.5, '', t, 'middle');
+      else {
+        txt(g, x + 16, y + 27, 't', t);
+        if (s) (Array.isArray(s) ? s : [s]).forEach((line, i) => txt(g, x + 16, y + 47 + i * 17, 's', line));
+      }
+      const pick = () => onPick(id, g);
+      g.addEventListener('click', pick);
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      return g;
+    };
+    const arrow = (d, label, lx, ly, dashed, anchor = 'start') => {
+      el('path', { d, class: 'arrow' + (dashed ? ' dashed' : ''), 'marker-end': 'url(#ovArr)' }, svg);
+      if (label) { const t = txt(svg, lx, ly, 'alabel', label, anchor); backdrop(svg, t, 'alabel-bg'); }
+    };
+
+    // Lớp 1
+    box('shopper', 'actor', 300, 30, 190, 58, 'Khách hàng', 'Trình duyệt · điện thoại');
+    box('admin', 'actor', 530, 30, 190, 58, 'Quản trị viên', 'Trình duyệt · /admin');
+    box('cloudflare', 'edge', 790, 30, 190, 58, 'Cloudflare Tunnel', 'tùy chọn · tên miền');
+    // Lớp 2
+    box('frontend', 'fe', 200, 146, 620, 66, 'Frontend · Nginx + React SPA', ':3000 · phục vụ giao diện, proxy /api và /uploads sang backend');
+    box('vietqr', 'ext', 850, 146, 130, 66, 'VietQR', 'QR thanh toán');
+    // Lớp 3
+    box('backend', 'be', 200, 276, 620, 160, 'Backend · Node.js + Express', ':5000 · REST API JSON · Swagger /api/docs');
+    const pills = [
+      ['m_auth', 'Xác thực JWT'], ['m_catalog', 'Sản phẩm'], ['m_order', 'Đơn hàng FEFO'], ['m_batch', 'Lô – HSD'],
+      ['m_baby', 'Hồ sơ bé'], ['m_chat', 'Cổng trợ lý AI'], ['m_stat', 'Thống kê'], ['m_other', 'Đánh giá · Khác']
+    ];
+    pills.forEach(([id, t], i) => box(id, 'be', 216 + (i % 4) * 150, 340 + Math.floor(i / 4) * 44, 140, 34, t, null, 'pill'));
+    // Lớp 4
+    box('mysql', 'data', 200, 520, 220, 84, 'MySQL 8', ['milk_store · 11 bảng', 'db-init nạp dữ liệu mẫu']);
+    box('uploads', 'data', 440, 520, 130, 84, 'Volume ảnh', 'src/uploads');
+    box('dify', 'ai', 600, 520, 220, 84, 'Dify (tự host)', ['Workflow 8 nhánh', 'RAG · Weaviate']);
+    box('openrouter', 'ext', 850, 520, 130, 84, 'OpenRouter', ['Gemini 2.5', 'DeepSeek']);
+
+    arrow('M395,88 L395,144', 'HTTPS', 404, 120);
+    arrow('M625,88 L625,144', 'HTTPS', 634, 120);
+    arrow('M885,88 L885,110 L780,110 L780,144', '', 0, 0, true);
+    arrow('M820,179 L848,179', '', 0, 0);
+    txt(svg, 915, 232, 'alabel', 'tải ảnh QR', 'middle');
+    arrow('M510,212 L510,274', 'REST /api · JSON · JWT Bearer', 520, 248);
+    arrow('M310,436 L310,518', 'SQL (mysql2)', 320, 482);
+    arrow('M505,436 L505,518', 'ghi ảnh', 515, 504);
+    arrow('M660,436 L660,518', '/v1/chat-messages', 650, 466, false, 'end');
+    arrow('M760,518 L760,438', 'tool gọi lại /api', 770, 494, true);
+    arrow('M820,562 L848,562', '', 0, 0);
+    txt(svg, 915, 622, 'alabel', 'gọi LLM', 'middle');
+    return svg;
+  }
+
+  // ---------- Kịch bản: sơ đồ tuần tự ----------
+  const LANES = {
+    user: { t: 'Khách hàng', s: 'trình duyệt', k: 'actor' },
+    admin: { t: 'Quản trị viên', s: 'trình duyệt', k: 'actor' },
+    fe: { t: 'Frontend', s: 'React · Nginx', k: 'fe' },
+    be: { t: 'Backend', s: 'Express :5000', k: 'be' },
+    db: { t: 'MySQL', s: 'milk_store', k: 'data' },
+    fs: { t: 'Volume ảnh', s: 'src/uploads', k: 'data' },
+    dify: { t: 'Dify', s: 'workflow AI', k: 'ai' },
+    llm: { t: 'OpenRouter', s: 'Gemini · DeepSeek', k: 'ext' },
+    qr: { t: 'VietQR', s: 'img.vietqr.io', k: 'ext' },
+    docker: { t: 'Docker', s: 'compose up', k: 'actor' },
+    init: { t: 'db-init', s: 'chạy 1 lần', k: 'data' },
+    cf: { t: 'Cloudflare', s: 'tunnel', k: 'edge' }
+  };
+
+  function drawSequence(host, sc, onPick) {
+    const lanes = sc.lanes;
+    const W = 1000, gutter = 46, top = 16, headH = 52, rowH = 44, first = top + headH + 34;
+    const H = first + sc.steps.length * rowH + 4;
+    const span = (W - gutter - 6) / lanes.length;
+    const lx = (id) => gutter + span * (lanes.indexOf(id) + 0.5);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Sơ đồ tuần tự: ' + sc.title });
+    host.appendChild(svg);
+    marker(svg, 'sqArr', 'var(--edge)');
+    marker(svg, 'sqArrOn', 'var(--accent)');
+
+    const rowsG = el('g', {}, svg);
+    lanes.forEach((id) => {
+      const L = LANES[id], x = lx(id), w = Math.min(150, span - 14);
+      el('line', { x1: x, y1: top + headH, x2: x, y2: H, class: 'lifeline' }, svg);
+      const g = el('g', { class: `lane-head k-${L.k}` }, svg);
+      el('rect', { x: x - w / 2, y: top, width: w, height: headH, rx: 10 }, g);
+      txt(g, x, top + 22, 't', L.t, 'middle');
+      txt(g, x, top + 40, 's', L.s, 'middle');
+    });
+    svg.appendChild(rowsG); // hàng nằm trên đường đời
+
+    const rows = sc.steps.map((st, i) => {
+      const y = first + i * rowH;
+      const g = el('g', { class: 'row', 'data-i': i }, rowsG);
+      el('rect', { x: 0, y: y - rowH / 2, width: W, height: rowH, class: 'hit' }, g);
+      el('rect', { x: 4, y: y - rowH / 2 + 3, width: W - 8, height: rowH - 6, rx: 8, class: 'hl' }, g);
+      const num = el('g', { class: 'num' }, g);
+      el('circle', { cx: 24, cy: y, r: 12 }, num);
+      txt(num, 24, y + 4, '', String(i + 1), 'middle');
+
+      const x1 = lx(st.from);
+      if (!st.to || st.to === st.from) {
+        // Xử lý nội bộ: hộp trên đường đời, nhãn bên cạnh.
+        el('rect', { x: x1 - 7, y: y - 13, width: 14, height: 26, rx: 3, class: 'act' }, g);
+        const right = lanes.indexOf(st.from) < lanes.length - 1 || lanes.length === 1;
+        const t = txt(g, right ? x1 + 16 : x1 - 16, y + 4.5, 'lab', st.label, right ? 'start' : 'end');
+        backdrop(g, t, 'lab-bg');
+      } else {
+        const x2 = lx(st.to), dir = Math.sign(x2 - x1);
+        el('line', { x1: x1 + dir * 8, y1: y + 6, x2: x2 - dir * 9, y2: y + 6, class: 'msg' + (st.res ? ' res' : ''), 'marker-end': 'url(#sqArr)' }, g);
+        const t = txt(g, (x1 + x2) / 2, y - 3, 'lab', st.label, 'middle');
+        backdrop(g, t, 'lab-bg');
+      }
+      g.addEventListener('click', () => onPick(i));
+      return g;
+    });
+
+    const legend = document.createElement('div');
+    legend.className = 'legend';
+    legend.innerHTML = '<span><i></i>Yêu cầu</span><span><i class="d"></i>Phản hồi</span><span><i style="width:10px;height:14px;border:1.6px solid var(--edge);border-radius:2px"></i>Xử lý bên trong</span>';
+    host.appendChild(legend);
+    return rows;
+  }
+
+  // ---------- Hình tĩnh: khung dùng chung ----------
+  const figSvg = (host, h, label) => {
+    const svg = el('svg', { viewBox: `0 0 1000 ${h}`, role: 'img', 'aria-label': label });
+    host.appendChild(svg);
+    marker(svg, 'fArr', 'var(--edge)');
+    marker(svg, 'fArrOn', 'var(--accent)');
+    return svg;
+  };
+  const card = (svg, { x, y, w, h, k, t, lines = [], mono }) => {
+    const g = el('g', { class: `fx k-${k}` }, svg);
+    el('rect', { x, y, width: w, height: h, rx: 10 }, g);
+    txt(g, x + 12, y + 22, mono ? 't m' : 't', t);
+    lines.forEach((l, i) => txt(g, x + 12, y + 40 + i * 15, 's', l));
+    return g;
+  };
+  const link = (svg, d, { dashed, on, label, lx, ly, anchor, rotate } = {}) => {
+    el('path', { d, class: 'arrow' + (dashed ? ' dashed' : '') + (on ? ' on' : ''), 'marker-end': on ? 'url(#fArrOn)' : 'url(#fArr)' }, svg);
+    if (label) {
+      const t = txt(svg, lx, ly, 'alabel', label, anchor);
+      if (rotate) t.setAttribute('transform', `rotate(-90 ${lx} ${ly})`);
+      else backdrop(svg, t, 'alabel-bg');
+    }
+  };
+
+  // ---------- Cấu trúc mã nguồn ----------
+  function drawCode(host) {
+    const svg = figSvg(host, 580, 'Cấu trúc mã nguồn backend và frontend');
+    txt(svg, 20, 22, 'band-label', 'BACKEND · backend/src');
+    txt(svg, 540, 22, 'band-label', 'FRONTEND · frontend/src');
+    const Y = (i) => 36 + i * 76, H = 62;
+    const stack = (x, w, layers) => layers.forEach((L, i) => {
+      if (Array.isArray(L)) {
+        const half = (w - 12) / 2;
+        L.forEach((part, j) => card(svg, { x: x + j * (half + 12), y: Y(i), w: half, h: H, mono: true, ...part }));
+      } else card(svg, { x, y: Y(i), w, h: H, mono: true, ...L });
+      if (i === 0) return;
+      const prev = layers[i - 1], cx = (n, j) => (Array.isArray(n) ? x + (j + 0.5) * ((w - 12) / 2 + 12) - 6 : x + w / 2);
+      const from = Array.isArray(prev) ? [0, 1] : [0];
+      const to = Array.isArray(L) ? [0, 1] : [0];
+      if (from.length === 2 && to.length === 2) from.forEach((j) => link(svg, `M${cx(prev, j)},${Y(i - 1) + H} L${cx(L, j)},${Y(i) - 2}`));
+      else from.forEach((j) => to.forEach((k) => link(svg, `M${cx(prev, j)},${Y(i - 1) + H} L${cx(L, k)},${Y(i) - 2}`)));
+    });
+    stack(20, 460, [
+      { k: 'be', t: 'server.js', lines: ['Khởi tạo Express, CORS, JSON, Swagger /api/docs', 'gắn 13 router, bật job đồng bộ tồn kho'] },
+      { k: 'be', t: 'routes/  (13 file)', lines: ['Khai báo endpoint và chuỗi middleware', 'của từng route: auth, adminOnly, validate…'] },
+      { k: 'be', t: 'middlewares/', lines: ['auth · optionalAuth · adminOnly', 'validate · upload (multer) · notFound · errorHandler'] },
+      { k: 'be', t: 'controllers/  (13 file)', lines: ['Nhận request, chạy nghiệp vụ, gọi SQL', 'trả { success, message, data } qua ok() / fail()'] },
+      [{ k: 'be', t: 'services/', lines: ['dify · stock · order', 'gọi ngoài, dùng chung'] },
+       { k: 'be', t: 'utils/', lines: ['expiry · babyAdvice', 'chatIntent · có unit test'] }],
+      { k: 'data', t: 'config/db.js', lines: ['mysql2 pool 10 kết nối · câu lệnh tham số hóa', 'không dùng ORM · transaction viết tay khi đặt hàng'] },
+      { k: 'data', t: 'MySQL 8 · milk_store', lines: ['11 bảng, khóa ngoại + ràng buộc CHECK'] }
+    ]);
+    stack(540, 440, [
+      { k: 'fe', t: 'main.jsx', lines: ['BrowserRouter · Ant Design (vi_VN)', 'UiFeedback → Auth → Cart Provider'] },
+      { k: 'fe', t: 'App.jsx', lines: ['Bảng route: cửa hàng ( / ) và', 'quản trị ( /admin )'] },
+      { k: 'fe', t: 'layouts/ · routes/', lines: ['MainLayout · AdminLayout', 'ProtectedRoute: cần đăng nhập / quyền admin'] },
+      { k: 'fe', t: 'pages/  (13 + 8 admin)', lines: ['Trang chủ, sản phẩm, giỏ, checkout, hồ sơ bé…', 'Dashboard, lô hàng, đơn, sản phẩm, đánh giá…'] },
+      [{ k: 'fe', t: 'components/', lines: ['ProductCard · ChatWidget', 'BabyWarnings · …'] },
+       { k: 'fe', t: 'hooks/', lines: ['useFetch · usePricePreview', 'useBabyCheck · …'] }],
+      { k: 'fe', t: 'context/', lines: ['AuthContext (token, user) · CartContext', '(giỏ trong localStorage) · UiFeedbackContext'] },
+      { k: 'fe', t: 'api/client.js', lines: ['Axios baseURL /api · gắn Bearer token', 'tự đăng xuất khi nhận 401'] }
+    ]);
+    link(svg, `M540,${Y(6) + 31} H510 V${Y(1) + 31} H484`, { on: true, label: 'HTTP /api · JSON', lx: 504, ly: (Y(1) + Y(6)) / 2 + 60, rotate: true });
+  }
+
+  // ---------- Dữ liệu & trạng thái ----------
+  function drawData(host) {
+    const svg = figSvg(host, 800, 'Mô hình dữ liệu rút gọn, trạng thái đơn hàng và phân loại lô');
+    txt(svg, 20, 18, 'band-label', 'MÔ HÌNH DỮ LIỆU (RÚT GỌN)');
+    const ent = (x, y, name, rows, hl) => {
+      const w = 210, h = 30 + rows.length * 18 + 8;
+      const g = el('g', { class: 'ent' + (hl ? ' hl' : '') }, svg);
+      el('rect', { x, y, width: w, height: h, rx: 8, class: 'bd' }, g);
+      el('path', { d: `M${x},${y + 28} V${y + 8} Q${x},${y} ${x + 8},${y} H${x + w - 8} Q${x + w},${y} ${x + w},${y + 8} V${y + 28} Z`, class: 'hd' }, g);
+      txt(g, x + 10, y + 19, 'nm', name);
+      rows.forEach(([c, tag], i) => {
+        if (tag) txt(g, x + 10, y + 46 + i * 18, 'tag', tag);
+        txt(g, x + 36, y + 46 + i * 18, 'col', c);
+      });
+      return h;
+    };
+    const rel = (a, b, la, lb, hl) => {
+      el('path', { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, class: 'rel' + (hl ? ' hl' : '') }, svg);
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+      const put = (p, s, sign) => txt(svg, p[0] + sign * ux * 12 - uy * 9, p[1] + sign * uy * 12 + ux * 9 + 4, 'card-l', s, 'middle');
+      put(a, la, 1); put(b, lb, -1);
+    };
+    ent(20, 30, 'users', [['id', 'PK'], ['email'], ['role: user / admin'], ['status']]);
+    ent(270, 30, 'orders', [['id', 'PK'], ['user_id', 'FK'], ['order_number'], ['total_amount'], ['payment_method'], ['payment_status'], ['order_status'], ['cancel_reason']]);
+    ent(520, 30, 'products', [['id', 'PK'], ['category_id · brand_id', 'FK'], ['price · sale_price'], ['stock (tồn bán được)'], ['usage_days'], ['stage_min/max_months'], ['cmpa_safe · lactose_free']]);
+    ent(770, 30, 'categories · brands', [['id', 'PK'], ['name · slug'], ['status']]);
+    ent(20, 250, 'baby_profiles', [['id', 'PK'], ['user_id', 'FK'], ['birth_date · weight_kg'], ['conditions'], ['is_default']]);
+    ent(270, 250, 'order_details', [['id', 'PK'], ['order_id', 'FK'], ['product_id', 'FK'], ['product_name · price'], ['quantity · total_price']]);
+    ent(520, 250, 'order_detail_batches', [['id', 'PK'], ['order_detail_id', 'FK'], ['batch_id', 'FK'], ['lot_number · expiry_date'], ['quantity']], true);
+    ent(770, 250, 'product_batches', [['id', 'PK'], ['product_id', 'FK'], ['lot_number (duy nhất/SP)'], ['manufactured_date'], ['expiry_date'], ['quantity · remaining'], ['discount_percent']], true);
+    rel([230, 70], [270, 70], '1', 'n');
+    rel([125, 140], [125, 250], '1', 'n');
+    rel([375, 212], [375, 250], '1', 'n');
+    rel([480, 262], [600, 194], 'n', '1');
+    rel([730, 76], [770, 76], 'n', '1');
+    rel([480, 320], [520, 320], '1', 'n', true);
+    rel([730, 320], [770, 320], 'n', '1', true);
+    rel([830, 250], [730, 180], 'n', '1', true);
+    txt(svg, 20, 444, 'note', 'Chuỗi tô cam: mỗi dòng đơn ghi lại lấy bao nhiêu từ lô nào → hủy đơn trả hàng về đúng lô, truy vết được lô đã bán cho ai.');
+    txt(svg, 20, 462, 'note', 'Ngoài ra: reviews (gắn users, products) và contacts (độc lập). Đầy đủ cột: docs/data/erd.');
+
+    // Trạng thái đơn hàng
+    txt(svg, 20, 500, 'band-label', 'TRẠNG THÁI ĐƠN HÀNG');
+    const st = (x, y, w, code, vn, k, final) => {
+      const g = el('g', { class: `fx k-${k}` }, svg);
+      el('rect', { x, y, width: w, height: 50, rx: 10 }, g);
+      if (final) el('rect', { x: x + 3, y: y + 3, width: w - 6, height: 44, rx: 8, fill: 'none', 'stroke-width': 1 }, g);
+      txt(g, x + w / 2, y + 21, 'code', code, 'middle');
+      txt(g, x + w / 2, y + 38, 't sm', vn, 'middle');
+    };
+    st(20, 516, 96, 'PENDING', 'Chờ xác nhận', 'actor');
+    st(144, 516, 96, 'CONFIRMED', 'Đã xác nhận', 'fe');
+    st(268, 516, 96, 'SHIPPING', 'Đang giao', 'fe');
+    st(392, 516, 96, 'COMPLETED', 'Hoàn thành', 'be', true);
+    st(170, 630, 140, 'CANCELLED', 'Đã hủy', 'ai', true);
+    link(svg, 'M116,541 L142,541');
+    link(svg, 'M240,541 L266,541');
+    link(svg, 'M364,541 L390,541');
+    link(svg, 'M68,566 C68,610 120,655 168,655', { dashed: true, label: 'khách / cửa hàng', lx: 44, ly: 622 });
+    link(svg, 'M192,566 L216,628', { dashed: true });
+    link(svg, 'M316,566 C316,600 290,610 270,628', { dashed: true, label: 'giao thất bại · hoàn hàng', lx: 330, ly: 610 });
+    txt(svg, 20, 712, 'note', 'Khách chỉ tự hủy khi đơn còn Chờ xác nhận; cửa hàng hủy được tới khi Đang giao.');
+    txt(svg, 20, 730, 'note', 'Hủy đơn → cộng lại remaining của đúng các lô đã xuất.');
+    txt(svg, 20, 748, 'note', 'Thanh toán theo dõi riêng: UNPAID → PAID (admin xác nhận).');
+
+    // Phân loại lô
+    txt(svg, 520, 500, 'band-label', 'PHÂN LOẠI LÔ (KIỂM TRA THEO THỨ TỰ)');
+    const qs = [
+      ['Đã qua hạn sử dụng?', 'EXPIRED', 'Hết hạn · không bán', 'ext'],
+      ['Còn < ngày dùng hết + 7 ngày giao?', 'BLOCKED', 'Khóa bán online', 'ai'],
+      ['Còn ≤ 15% vòng đời (HSD − NSX)?', 'NEAR_EXPIRY', 'Cận date · giảm giá', 'edge']
+    ];
+    qs.forEach(([q, code, vn, k], i) => {
+      const y = 516 + i * 64;
+      const g = el('g', { class: 'fx k-actor' }, svg);
+      el('rect', { x: 520, y, width: 250, height: 44, rx: 22 }, g);
+      txt(g, 645, y + 27, 't sm', q, 'middle');
+      st(806, y - 3, 174, code, vn, k);
+      link(svg, `M770,${y + 22} L804,${y + 22}`, { label: 'Có', lx: 787, ly: y + 16, anchor: 'middle' });
+      link(svg, `M645,${y + 44} L645,${y + 62}`);
+      txt(svg, 653, y + 57, 'alabel', 'Không');
+    });
+    st(560, 708, 170, 'NORMAL', 'Bán bình thường', 'be');
+    txt(svg, 520, 780, 'note', 'Giảm theo vòng đời còn lại: ≤15% → 10%, ≤9% → 20%, ≤4% → 30%.');
+    txt(svg, 520, 796, 'note', 'Tồn bán được (products.stock) chỉ cộng lô NORMAL và NEAR_EXPIRY.');
+  }
+
+  // ---------- Workflow AI ----------
+  function drawWorkflow(host) {
+    const svg = figSvg(host, 640, 'Workflow trợ lý AI trên Dify: phân loại 8 nhóm và xử lý từng nhánh');
+    const rowY = (i) => 34 + i * 74, BH = 56;
+    txt(svg, 400, 20, 'band-label', 'NHÓM CÂU HỎI');
+    txt(svg, 600, 20, 'band-label', 'PHÂN TÍCH · LẤY DỮ LIỆU');
+    txt(svg, 815, 20, 'band-label', 'TRẢ LỜI');
+    const cy = rowY(3.5) + BH / 2 - 37;
+    card(svg, { x: 10, y: cy - 28, w: 100, h: 56, k: 'actor', t: 'Câu hỏi', lines: ['+ hồ sơ bé'] });
+    card(svg, { x: 135, y: cy - 28, w: 100, h: 56, k: 'ai', t: 'LLM viết lại', lines: ['câu hỏi rõ ràng'] });
+    card(svg, { x: 260, y: cy - 28, w: 100, h: 56, k: 'ai', t: 'Phân loại', lines: ['8 nhóm'] });
+    link(svg, `M110,${cy} L133,${cy}`);
+    link(svg, `M235,${cy} L258,${cy}`);
+    const rows = [
+      ['Sản phẩm & giá', 'tên, ảnh, so sánh', { k: 'be', t: 'GET /api/products', l: 'dữ liệu thật của cửa hàng' }, { t: 'LLM trả lời', l: '+ [[PRODUCT_IDS]]' }],
+      ['Dinh dưỡng theo tuổi', 'giai đoạn, nhu cầu', { k: 'data', t: 'RAG · Age-Nutrition', l: 'LLM tạo truy vấn → top 4' }, { t: 'LLM trả lời', l: 'dựa trên tài liệu' }],
+      ['Cách pha & bảo quản', 'pha, cất, HSD', { k: 'data', t: 'RAG · Usage-Preparation', l: 'LLM tạo truy vấn → top 4' }, { t: 'LLM trả lời', l: 'dựa trên tài liệu' }],
+      ['Dị ứng & thành phần', 'không chẩn đoán', { k: 'data', t: 'RAG · Allergy-Ingredients', l: 'LLM tạo truy vấn → top 4' }, { t: 'LLM trả lời', l: 'dựa trên tài liệu' }],
+      ['Giao hàng & đơn', 'phí, trạng thái đơn', { k: 'ai', t: 'Cần tra đơn của khách?', l: 'Không → RAG Delivery-Orders' }, { k: 'be', t: 'Có token: my-orders', l: 'Chưa: mời đăng nhập' }],
+      ['Đổi trả & hỗ trợ', 'hoàn tiền, khiếu nại', { k: 'data', t: 'RAG · Returns-Support', l: 'LLM tạo truy vấn → top 4' }, { t: 'LLM trả lời', l: 'dựa trên tài liệu' }],
+      ['FAQ cửa hàng', 'giờ mở, thanh toán', { k: 'data', t: 'RAG · General-FAQ', l: 'LLM tạo truy vấn → top 4' }, { t: 'LLM trả lời', l: 'dựa trên tài liệu' }],
+      ['Ngoài phạm vi', 'code, chính trị…', null, { t: 'Từ chối lịch sự', l: 'mời quay lại chủ đề' }]
+    ];
+    rows.forEach(([name, sub, mid, out], i) => {
+      const y = rowY(i), my = y + BH / 2;
+      link(svg, `M360,${cy} C380,${cy} 378,${my} 398,${my}`);
+      card(svg, { x: 400, y, w: 178, h: BH, k: 'ai', t: name, lines: [sub] });
+      if (mid) {
+        card(svg, { x: 600, y, w: 193, h: BH, k: mid.k, t: mid.t, lines: [mid.l] });
+        link(svg, `M578,${my} L598,${my}`);
+        link(svg, `M793,${my} L813,${my}`);
+      } else link(svg, `M578,${my} L813,${my}`, { dashed: true });
+      card(svg, { x: 815, y, w: 175, h: BH, k: out.k || 'ai', t: out.t, lines: [out.l] });
+    });
+  }
+
+  const codeSide = () => {
+    side.innerHTML = `<h3>Một request đi qua code</h3>
+      <ol class="steps plain">
+        <li><span class="n">1</span><span><code>routes/</code> khớp đường dẫn, ví dụ <code>POST /api/orders</code>.</span></li>
+        <li><span class="n">2</span><span><code>middlewares/</code>: <code>auth</code> giải mã JWT, <code>validate</code> kiểm tra dữ liệu, <code>multer</code> nhận ảnh.</span></li>
+        <li><span class="n">3</span><span><code>controllers/</code> chạy nghiệp vụ, dùng hàm thuần trong <code>utils/</code> (FEFO, phân loại lô, hồ sơ bé).</span></li>
+        <li><span class="n">4</span><span>SQL tham số hóa qua pool <code>mysql2</code>; đặt hàng chạy trong transaction.</span></li>
+        <li><span class="n">5</span><span>Trả JSON thống nhất <code>{ success, message, data }</code>; lỗi rơi về <code>errorHandler</code>.</span></li>
+      </ol>
+      <div class="layer" style="--c:var(--c-be);margin-top:12px"><b>Vì sao không dùng ORM?</b>Truy vấn FEFO, khóa lô <code>FOR UPDATE</code> và thống kê viết bằng SQL trực tiếp, dễ kiểm soát. Thư mục <code>models/</code> để trống.</div>
+      <div class="layer" style="--c:var(--c-be)"><b>Kiểm thử</b>Logic thuần (<code>expiry</code>, <code>babyAdvice</code>, <code>chatIntent</code>) có unit test, chạy bằng <code>npm test</code> (node --test).</div>
+      <div class="layer" style="--c:var(--c-fe)"><b>Frontend</b>Mọi lời gọi API đi qua một Axios client duy nhất; trạng thái dùng chung đặt trong 3 Context, không dùng Redux.</div>`;
+  };
+  const dataSide = () => {
+    side.innerHTML = `<h3>Điểm chính</h3>
+      <div class="layer" style="--c:var(--c-data)"><b>Tồn kho theo lô</b><code>product_batches</code> giữ số lượng thật theo từng lô; <code>products.stock</code> chỉ là số tổng hợp do job đồng bộ tính lại.</div>
+      <div class="layer" style="--c:var(--accent)"><b>Truy vết lô</b><code>order_detail_batches</code> nối dòng đơn với lô đã xuất, kèm số lô và HSD tại thời điểm bán.</div>
+      <div class="layer" style="--c:var(--c-data)"><b>Ràng buộc trong CSDL</b>NSX &lt; HSD; 0 ≤ remaining ≤ quantity; số lô duy nhất theo sản phẩm; chỉ mục <code>(product_id, expiry_date)</code> cho truy vấn FEFO.</div>
+      <div class="layer" style="--c:var(--c-fe)"><b>Đơn hàng</b>Chỉ đi tới theo luồng cho phép; COMPLETED và CANCELLED là trạng thái cuối. Lý do hủy: CUSTOMER, STORE, DELIVERY_FAILED, RETURNED.</div>
+      <div class="layer" style="--c:var(--c-edge)"><b>Lô hàng</b>Trạng thái lô không lưu cứng mà tính theo ngày hôm nay (giờ Việt Nam) mỗi lần đọc, nên luôn đúng.</div>`;
+  };
+  const flowSide = () => {
+    side.innerHTML = `<h3>Thông tin workflow</h3>
+      <dl class="kv">
+        <dt>Loại app</dt><dd>Dify advanced-chat “AI Assistant”</dd>
+        <dt>Đầu vào</dt><dd class="mono">query, access_token, baby_profile, baby_age_months, ảnh</dd>
+        <dt>Mô hình</dt><dd>Gemini 2.5 Flash cho mọi bước; DeepSeek tạo 3 câu hỏi gợi ý tiếp theo</dd>
+        <dt>Tri thức</dt><dd>6 tài liệu PDF trong <code>docs/ai</code>, lưu ở Weaviate, lấy 4 đoạn liên quan nhất</dd>
+        <dt>Tệp nguồn</dt><dd class="mono">docs/ai/AI Assistant.ifpkg</dd>
+      </dl>
+      <div class="layer" style="--c:var(--c-ai)"><b>Vì sao phân loại trước?</b>Mỗi nhóm chỉ tra đúng bộ tài liệu của mình nên trả lời chính xác và nhanh hơn; câu hỏi ngoài phạm vi bị chặn sớm.</div>
+      <div class="layer" style="--c:var(--c-be)"><b>Dữ liệu động lấy từ API</b>Giá, tồn kho, đơn hàng không nằm trong tài liệu mà gọi API cửa hàng lúc trả lời. Đơn hàng chỉ tra khi có token của chính khách.</div>
+      <div class="layer" style="--c:var(--accent)"><b>Hợp đồng đầu ra</b>LLM chỉ nêu mã <code>[[PRODUCT_IDS]]</code> / <code>[[ORDER_IDS]]</code>; backend tự dựng thẻ sản phẩm từ CSDL.</div>`;
+  };
+
+  // ---------- Dữ liệu kịch bản ----------
+  const scenes = [
+    { id: 'overview', group: 'arch', name: 'Tổng quan', meta: '4 tầng', title: 'Tổng quan kiến trúc', sub: 'Client – server ba tầng, cộng nền tảng AI tách riêng. Bấm vào một khối để xem chi tiết.',
+      draw: (h) => drawOverview(h, pickNode), side: () => overviewSide() },
+    { id: 'code', group: 'arch', name: 'Cấu trúc mã', meta: 'backend · frontend', title: 'Cấu trúc mã nguồn', sub: 'Các lớp trong backend/src và frontend/src, mũi tên là chiều gọi',
+      draw: drawCode, side: () => codeSide() },
+    { id: 'data', group: 'arch', name: 'Dữ liệu & trạng thái', meta: 'ERD · đơn · lô', title: 'Dữ liệu và trạng thái', sub: 'Các bảng chính, vòng đời đơn hàng và quy tắc phân loại lô',
+      draw: drawData, side: () => dataSide() },
+    { id: 'workflow', group: 'arch', name: 'Workflow AI', meta: '8 nhánh', title: 'Workflow trợ lý AI trên Dify', sub: 'Câu hỏi được viết lại, phân loại rồi xử lý theo nhánh',
+      draw: drawWorkflow, side: () => flowSide() },
+    { id: 'storefront', name: 'Xem sản phẩm', title: 'Khách xem và lọc sản phẩm', sub: 'Trang /products, /products/:slug',
+      lanes: ['user', 'fe', 'be', 'db'],
+      steps: [
+        { from: 'user', to: 'fe', label: 'Mở trang /products', d: 'Khách mở suachimai.store/products. Nginx trả về index.html và gói JS/CSS của React.' },
+        { from: 'fe', to: 'be', label: 'GET /api/products?category=…', d: 'SPA gửi bộ lọc (nhiều danh mục, thương hiệu, khoảng giá) qua proxy /api. Axios tự gắn JWT nếu khách đã đăng nhập.' },
+        { from: 'be', to: 'db', label: 'SELECT sản phẩm + lô hàng', d: 'Đọc products, categories, brands và các lô còn hàng trong product_batches.' },
+        { from: 'be', label: 'Gắn HSD lô FEFO, nhãn cận date', d: 'attachExpiryInfo: lấy lô có HSD gần nhất còn bán được, gắn ngày hết hạn và nhãn “Cận date −X%”. Lô không đủ hạn tối thiểu bị loại khỏi tồn bán.' },
+        { from: 'be', label: 'Kiểm tra hợp với hồ sơ bé', d: 'Nếu khách có hồ sơ bé: so độ tuổi, dị ứng đạm bò, bất dung nạp lactose để gắn cảnh báo.' },
+        { from: 'be', to: 'fe', res: true, label: 'JSON { success, data }', d: 'Trả danh sách sản phẩm kèm giá sau giảm, HSD, tình trạng còn hàng.' },
+        { from: 'fe', to: 'user', res: true, label: 'Hiển thị thẻ sản phẩm', d: 'ProductCard hiển thị giá, nhãn cận date, HSD và cảnh báo cho bé (nếu có).' }
+      ] },
+    { id: 'checkout', name: 'Đặt hàng', title: 'Đặt hàng và thanh toán', sub: 'Trang /cart → /checkout → /my-orders/:id',
+      lanes: ['user', 'fe', 'be', 'db', 'qr'],
+      steps: [
+        { from: 'user', to: 'fe', label: 'Bấm “Đặt hàng”', d: 'Giỏ hàng lưu trong CartContext. Trang /checkout yêu cầu đăng nhập (ProtectedRoute).' },
+        { from: 'fe', to: 'be', label: 'POST /api/orders/preview', d: 'Xem trước giá theo FEFO, gồm giảm giá lô cận date. Chưa khóa, chưa trừ tồn.' },
+        { from: 'be', to: 'fe', res: true, label: 'Giá dự kiến theo lô', d: 'Trang checkout hiển thị tổng tiền và thông tin giao hàng để khách xác nhận.' },
+        { from: 'fe', to: 'be', label: 'POST /api/orders (JWT)', d: 'Gửi thông tin nhận hàng, phương thức thanh toán (COD hoặc BANK_TRANSFER) và danh sách sản phẩm.' },
+        { from: 'be', label: 'auth: kiểm tra token', d: 'Middleware auth giải mã JWT và kiểm tra tài khoản còn hoạt động.' },
+        { from: 'be', to: 'db', label: 'BEGIN · khóa lô FOR UPDATE', d: 'Mở transaction, khóa dòng sản phẩm và các lô còn hàng để hai đơn đồng thời không bán trùng.' },
+        { from: 'be', label: 'Chia số lượng theo HSD gần nhất', d: 'FEFO: lấy lô hết hạn sớm nhất trước, chỉ dùng lô còn đủ hạn tối thiểu (số ngày dùng hết + 7 ngày giao).' },
+        { from: 'be', to: 'db', label: 'Ghi đơn · trừ lô · COMMIT', d: 'Ghi orders, order_details, order_detail_batches; trừ remaining từng lô; syncProductStock tính lại tồn; commit.' },
+        { from: 'be', to: 'fe', res: true, label: 'Mã đơn, tổng tiền', d: 'Trả về đơn mới với trạng thái PENDING / UNPAID.' },
+        { from: 'fe', to: 'qr', label: 'Tải ảnh QR (nếu chuyển khoản)', d: 'Trình duyệt tải ảnh VietQR có sẵn số tiền và nội dung là mã đơn.' },
+        { from: 'fe', to: 'user', res: true, label: 'Trang chi tiết đơn + QR', d: 'Khách quét QR để chuyển khoản; admin xác nhận đã thanh toán ở trang quản trị.' }
+      ] },
+    { id: 'chat', name: 'Trợ lý AI Mai', title: 'Trợ lý AI “Mai”', sub: 'Khung chat trên mọi trang cửa hàng',
+      lanes: ['user', 'fe', 'be', 'db', 'dify', 'llm'],
+      steps: [
+        { from: 'user', to: 'fe', label: 'Gõ câu hỏi / gửi ảnh', d: 'Khách hỏi trong ChatWidget, có thể kèm ảnh hộp sữa để tìm sản phẩm tương tự.' },
+        { from: 'fe', to: 'be', label: 'POST /api/chat/messages', d: 'Gửi multipart (văn bản + ảnh). optionalAuth: khách vãng lai vẫn chat được, khách đăng nhập được tra đơn hàng.' },
+        { from: 'be', to: 'db', label: 'Lấy hồ sơ bé mặc định', d: 'Tóm tắt tuổi, cân nặng, giai đoạn sữa, cơ địa của bé để gửi kèm câu hỏi (không gửi thông tin định danh phụ huynh).' },
+        { from: 'be', label: '“Gợi ý cho bé”? → trả lời từ CSDL', d: 'Nếu khách xin gợi ý theo hồ sơ bé, backend lọc sản phẩm bằng quy tắc trong CSDL và trả lời ngay, không qua LLM.' },
+        { from: 'be', to: 'dify', label: 'POST /v1/chat-messages', d: 'Gửi câu hỏi với inputs access_token, baby_profile, baby_age_months. Ảnh được tải trước qua /v1/files/upload.' },
+        { from: 'dify', label: 'Phân loại vào 1 trong 8 nhóm', d: 'Question Classifier: sản phẩm & giá, dinh dưỡng theo tuổi, cách pha, dị ứng, giao hàng & đơn, đổi trả, FAQ, ngoài phạm vi.' },
+        { from: 'dify', label: 'RAG: tra tài liệu (Weaviate)', d: 'Các nhánh tư vấn truy xuất 6 bộ tài liệu PDF trong docs/ai để trả lời có căn cứ.' },
+        { from: 'dify', to: 'be', label: 'GET /api/products · my-orders', d: 'Nhánh sản phẩm và đơn hàng gọi ngược API cửa hàng (HTTP tool) bằng token của chính khách.' },
+        { from: 'be', to: 'dify', res: true, label: 'Sản phẩm / đơn của khách', d: 'Dữ liệu thật từ CSDL được đưa vào ngữ cảnh cho LLM.' },
+        { from: 'dify', to: 'llm', label: 'Sinh câu trả lời', d: 'Gemini 2.5 Flash qua OpenRouter soạn câu trả lời tiếng Việt.' },
+        { from: 'llm', to: 'dify', res: true, label: 'Trả lời + [[PRODUCT_IDS]]', d: 'Câu trả lời kèm mã sản phẩm/đơn được nhắc tới, không kèm giá.' },
+        { from: 'dify', to: 'be', res: true, label: 'answer', d: 'Dify trả câu trả lời và message_id (để lấy câu hỏi gợi ý tiếp theo).' },
+        { from: 'be', to: 'db', label: 'Đọc lại sản phẩm/đơn theo ID', d: 'Giá, HSD lô, giảm giá cận date và cảnh báo cho bé đều lấy từ CSDL, không lấy từ lời mô hình.' },
+        { from: 'be', to: 'fe', res: true, label: 'answer + thẻ sản phẩm', d: 'Trả rich_content: thẻ sản phẩm, bảng so sánh (nếu hỏi so sánh), thẻ đơn hàng, câu hỏi gợi ý.' },
+        { from: 'fe', to: 'user', res: true, label: 'Hiển thị trong khung chat', d: 'Khách bấm thẻ để xem chi tiết hoặc thêm vào giỏ.' }
+      ] },
+    { id: 'admin', name: 'Quản trị & lô hàng', title: 'Quản trị, lô hàng và thống kê', sub: 'Khu /admin',
+      lanes: ['admin', 'fe', 'be', 'db', 'fs'],
+      steps: [
+        { from: 'admin', to: 'fe', label: 'Đăng nhập /admin/login', d: 'Trang đăng nhập riêng cho quản trị.' },
+        { from: 'fe', to: 'be', label: 'POST /api/auth/login', d: 'Gửi email và mật khẩu.' },
+        { from: 'be', to: 'db', label: 'Tìm tài khoản, so bcrypt', d: 'So khớp mật khẩu đã băm, kiểm tra trạng thái tài khoản.' },
+        { from: 'be', to: 'fe', res: true, label: 'JWT (role = admin)', d: 'Token lưu ở localStorage; ProtectedRoute chỉ mở /admin cho role admin.' },
+        { from: 'fe', to: 'be', label: 'POST /api/batches', d: 'Nhập lô mới: sản phẩm, số lô, NSX, HSD, số lượng.' },
+        { from: 'be', label: 'auth + adminOnly', d: 'Mọi API quản trị kiểm tra token và quyền admin.' },
+        { from: 'be', to: 'db', label: 'Thêm lô · tính lại tồn', d: 'Ghi product_batches rồi syncProductStock cập nhật tồn bán được của sản phẩm.' },
+        { from: 'be', label: 'Phân loại lô theo HSD', d: 'Bình thường / cận date (≤ 15% vòng đời, gợi ý giảm 10–30%) / khóa bán online / hết hạn.' },
+        { from: 'fe', to: 'be', label: 'POST /api/upload (ảnh)', d: 'Tải ảnh sản phẩm dạng multipart.' },
+        { from: 'be', to: 'fs', label: 'Lưu file ảnh', d: 'multer ghi vào volume; ảnh phục vụ qua /uploads.' },
+        { from: 'fe', to: 'be', label: 'GET /api/statistics/*', d: 'Dashboard yêu cầu số liệu tổng hợp.' },
+        { from: 'be', to: 'db', label: 'Doanh thu, bán chạy, HSD', d: 'Doanh thu theo tháng, sản phẩm bán chạy, tồn thấp, cảnh báo hạn sử dụng.' },
+        { from: 'be', to: 'fe', res: true, label: 'Số liệu dashboard', d: 'Recharts vẽ biểu đồ trên trang quản trị.' }
+      ] },
+    { id: 'deploy', name: 'Triển khai', title: 'Triển khai bằng Docker Compose', sub: 'docker compose up (thêm --profile tools để mở tunnel)',
+      lanes: ['docker', 'db', 'init', 'dify', 'be', 'fe', 'cf'],
+      steps: [
+        { from: 'docker', to: 'db', label: 'Khởi động MySQL 8', d: 'Container suachimai-mysql, múi giờ Asia/Ho_Chi_Minh, dữ liệu trên volume mysql_data.' },
+        { from: 'db', label: 'healthcheck: mysqladmin ping', d: 'Các dịch vụ phụ thuộc chờ tới khi MySQL sẵn sàng.' },
+        { from: 'docker', to: 'init', label: 'Chạy db-init', d: 'Bắt đầu khi MySQL healthy.' },
+        { from: 'init', to: 'db', res: false, label: 'Nạp schema + seed', d: 'docker-init.sh chạy milk_store.sql và seed_data.sql.' },
+        { from: 'docker', to: 'dify', label: 'Khởi động stack Dify', d: 'Được include từ dify/docker-compose.yaml: api, worker, web, nginx, PostgreSQL, Redis, Weaviate…' },
+        { from: 'docker', to: 'be', label: 'Chạy backend', d: 'Chỉ khi db-init kết thúc thành công và Dify nginx đã chạy.' },
+        { from: 'be', label: 'Bật job đồng bộ tồn (mỗi giờ)', d: 'startStockSync: lô vừa hết hạn tối thiểu tự rời khỏi tồn bán được.' },
+        { from: 'docker', to: 'fe', label: 'Chạy Nginx + bản build React', d: 'Frontend build bằng Vite, phục vụ ở cổng 3000.' },
+        { from: 'docker', to: 'cf', label: '--profile tools: mở tunnel', d: 'cloudflared đưa suachimai.store, api.suachimai.store, dify.suachimai.store ra Internet.' }
+      ] }
+  ];
+
+  // ---------- Điều khiển ----------
+  const tabsEl = document.getElementById('tabs');
+  const sceneEl = document.getElementById('scene');
+  const figure = document.getElementById('figure');
+  const stepper = document.getElementById('stepper');
+  const side = document.getElementById('side');
+  let scene = null, rows = [], cur = 0, showAll = false;
+
+  const GROUPS = [['arch', 'Kiến trúc'], ['flow', 'Luồng xử lý']];
+  scenes.forEach((s) => { s.group = s.group || 'flow'; });
+  GROUPS.forEach(([gid, glabel]) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'tab-group';
+    wrap.innerHTML = `<div class="tab-group-label">${glabel}</div><div class="tab-row"></div>`;
+    scenes.filter((s) => s.group === gid).forEach((s) => {
+      const i = scenes.indexOf(s);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab'); b.dataset.id = s.id;
+      b.innerHTML = `<span class="no">${String(i).padStart(2, '0')}</span><span class="name">${s.name}</span><span class="meta">${s.steps ? s.steps.length + ' bước' : s.meta}</span>`;
+      b.addEventListener('click', () => setScene(s.id));
+      wrap.querySelector('.tab-row').appendChild(b);
+    });
+    tabsEl.appendChild(wrap);
+  });
+
+  const overviewSide = () => {
+    side.innerHTML = `<h3>Bốn tầng</h3>
+      <div class="layer" style="--c:var(--c-actor)"><b>Người dùng</b>Khách hàng và quản trị viên dùng trình duyệt; Cloudflare Tunnel đưa web ra Internet.</div>
+      <div class="layer" style="--c:var(--c-fe)"><b>Trình bày</b>React SPA do Nginx phục vụ; Nginx chuyển mọi lệnh gọi /api sang backend.</div>
+      <div class="layer" style="--c:var(--c-be)"><b>Nghiệp vụ</b>Một REST API Express chia theo module. Mọi quy tắc giá, lô, FEFO, hồ sơ bé đều ở đây.</div>
+      <div class="layer" style="--c:var(--c-data)"><b>Dữ liệu · AI</b>MySQL lưu dữ liệu; Dify chạy trợ lý AI và chỉ backend được gọi tới Dify.</div>
+      <div class="hint">Bấm vào một khối trên sơ đồ để xem vai trò, công nghệ và mã nguồn.</div>`;
+  };
+  let selectedEl = null;
+  const pickNode = (id, g) => {
+    const d = info[id]; if (!d) return;
+    selectedEl?.classList.remove('sel'); selectedEl = g; g.classList.add('sel');
+    side.innerHTML = `<h3>Chi tiết thành phần</h3><p style="font-size:17px;font-weight:700;color:var(--ink);margin-bottom:6px">${d.title}</p>
+      <p>${d.role}</p>
+      <dl class="kv"><dt>Công nghệ</dt><dd>${d.tech}</dd>${d.port ? `<dt>Cổng</dt><dd class="mono">${d.port}</dd>` : ''}<dt>Mã nguồn</dt><dd class="mono">${d.files}</dd></dl>
+      <button class="back" type="button">← Quay lại tổng quan</button>`;
+    side.querySelector('.back').addEventListener('click', () => { selectedEl?.classList.remove('sel'); selectedEl = null; overviewSide(); });
+  };
+
+  function renderStep() {
+    const n = scene.steps.length;
+    rows.forEach((r, i) => {
+      r.classList.toggle('cur', !showAll && i === cur);
+      r.classList.toggle('done', showAll || i < cur);
+      r.classList.toggle('future', !showAll && i > cur);
+      const line = r.querySelector('.msg');
+      if (line) line.setAttribute('marker-end', !showAll && i === cur ? 'url(#sqArrOn)' : 'url(#sqArr)');
+    });
+    side.querySelectorAll('.steps li').forEach((li, i) => {
+      li.className = showAll ? 'done' : i === cur ? 'cur' : i < cur ? 'done' : '';
+    });
+    const st = scene.steps[cur];
+    stepper.querySelector('.count').textContent = showAll ? `${n} bước` : `Bước ${cur + 1} / ${n}`;
+    stepper.querySelector('.prev').disabled = showAll || cur === 0;
+    stepper.querySelector('.next').disabled = showAll || cur === n - 1;
+    stepper.querySelector('.all').textContent = showAll ? 'Đi từng bước' : 'Xem toàn bộ';
+    stepper.querySelector('.caption').innerHTML = showAll
+      ? 'Toàn bộ luồng. Bấm “Đi từng bước” hoặc bấm vào một bước để trình bày lần lượt.'
+      : `<b>${cur + 1}.</b>${st.d}`;
+  }
+  const go = (i) => { showAll = false; cur = Math.max(0, Math.min(scene.steps.length - 1, i)); renderStep(); };
+
+  function setScene(id) {
+    scene = scenes.find((s) => s.id === id) || scenes[0];
+    tabsEl.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.id === scene.id)));
+    const flows = scenes.filter((s) => s.steps);
+    const kicker = scene.steps ? 'Kịch bản ' + (flows.indexOf(scene) + 1) : 'Kiến trúc · ' + scene.name;
+    document.getElementById('sceneTitle').innerHTML = `<small>${kicker}</small>${scene.title}`;
+    document.getElementById('sceneSub').textContent = scene.sub;
+    figure.innerHTML = ''; stepper.innerHTML = ''; selectedEl = null;
+
+    if (!scene.steps) {
+      scene.draw(figure);
+      scene.side();
+    } else {
+      cur = 0; showAll = false;
+      rows = drawSequence(figure, scene, go);
+      stepper.innerHTML = `<div class="ctrl">
+          <button type="button" class="prev">← Trước</button>
+          <span class="count"></span>
+          <button type="button" class="next primary">Sau →</button>
+          <span class="spacer"></span>
+          <span class="kbd">Phím ← →</span>
+          <button type="button" class="all">Xem toàn bộ</button>
+        </div>
+        <div class="caption" aria-live="polite"></div>`;
+      stepper.querySelector('.prev').addEventListener('click', () => go(cur - 1));
+      stepper.querySelector('.next').addEventListener('click', () => go(cur + 1));
+      stepper.querySelector('.all').addEventListener('click', () => { showAll = !showAll; renderStep(); });
+      side.innerHTML = '<h3>Các bước</h3><ol class="steps">' +
+        scene.steps.map((s, i) => `<li data-i="${i}"><span class="n">${i + 1}</span><span>${s.label}</span></li>`).join('') + '</ol>';
+      side.querySelectorAll('.steps li').forEach((li) => li.addEventListener('click', () => go(Number(li.dataset.i))));
+      renderStep();
+    }
+    sceneEl.classList.remove('enter'); void sceneEl.offsetWidth; sceneEl.classList.add('enter');
+    try { history.replaceState(null, '', '#' + scene.id); } catch {}
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (!scene?.steps || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest('input, textarea, select')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(showAll ? 0 : cur + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+  });
+
+  setScene((location.hash || '').slice(1) || 'overview');
+})();
+</script>
+</body>
+</html>
