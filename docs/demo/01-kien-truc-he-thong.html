@@ -259,6 +259,32 @@ footer { margin-top: 32px; color: var(--ink-3); font-size: 12.5px; }
   .ctrl .kbd { display: none; }
   td:first-child { white-space: normal; }
 }
+
+/* Bản in / PDF */
+#printRoot { display: none; }
+body.print-mode .tabs, body.print-mode #scene { display: none; }
+body.print-mode #printRoot { display: block; }
+.print-scene { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-top: 18px; }
+.print-scene .scene-head { margin-bottom: 10px; }
+.print-scene .figure svg { max-height: 190mm; }
+.print-steps { margin: 12px 0 0; padding-left: 22px; font-size: 13px; color: var(--ink-2); }
+.print-steps li { margin: 4px 0; }
+.print-steps b { color: var(--ink); }
+.print-side { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; font-size: 13px; }
+.print-side h3, .print-side .kv, .print-side .steps { grid-column: 1 / -1; }
+@page { size: A4; margin: 12mm; }
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff; font-size: 13px; }
+  .wrap { max-width: none; padding: 0; }
+  .print-scene { break-before: page; border: 0; padding: 0; margin: 0; }
+  .print-scene:first-child { break-before: auto; margin-top: 14px; }
+  .print-scene .figure, .card, .principles > div, tr, .print-steps li, .layer { break-inside: avoid; }
+  h2, h3, .scene-head { break-after: avoid; }
+  section.more { break-inside: auto; }
+  section.more:first-of-type { break-before: page; }
+  footer { margin-top: 16px; }
+}
 </style>
 </head>
 <body>
@@ -977,7 +1003,47 @@ footer { margin-top: 32px; color: var(--ink-3); font-size: 12.5px; }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
   });
 
-  setScene((location.hash || '').slice(1) || 'overview');
+  // ---------- Bản in: mở với ?print để xếp mọi phần lần lượt (dùng để xuất PDF) ----------
+  function buildPrint() {
+    const root = document.createElement('div');
+    root.id = 'printRoot';
+    scenes.forEach((s) => {
+      setScene(s.id);
+      if (s.steps) { showAll = true; renderStep(); }
+      const sec = document.createElement('section');
+      sec.className = 'print-scene';
+      const head = document.querySelector('.scene-head').cloneNode(true);
+      const sub = head.querySelector('p');
+      sub.textContent = sub.textContent.replace(/\s*Bấm vào[^.]*\./, '');
+      sec.appendChild(head);
+      const fig = figure.cloneNode(true);
+      fig.removeAttribute('id');
+      sec.appendChild(fig);
+      if (s.steps) {
+        const ol = document.createElement('ol');
+        ol.className = 'print-steps';
+        ol.innerHTML = s.steps.map((st) => `<li><b>${st.label}</b> — ${st.d}</li>`).join('');
+        sec.appendChild(ol);
+      } else {
+        const aside = side.cloneNode(true);
+        aside.removeAttribute('id');
+        aside.className = 'side print-side';
+        aside.querySelectorAll('.hint, .back').forEach((n) => n.remove());
+        sec.appendChild(aside);
+      }
+      root.appendChild(sec);
+    });
+    document.querySelector('.tabs').after(root);
+    document.querySelector('.lede').textContent = 'Website bán sữa có quản lý lô – hạn sử dụng (FEFO), hồ sơ bé và trợ lý AI “Mai”. Tài liệu gồm: tổng quan kiến trúc, cấu trúc mã nguồn, dữ liệu và trạng thái, workflow AI, năm luồng xử lý chính, công nghệ, dịch vụ triển khai, nguyên tắc thiết kế và bảo mật.';
+    document.body.classList.add('print-mode');
+  }
+
+  if (new URLSearchParams(location.search).has('print')) {
+    // Chờ font tải xong để nền chữ trong sơ đồ đo đúng kích thước.
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(buildPrint);
+  } else {
+    setScene((location.hash || '').slice(1) || 'overview');
+  }
 })();
 </script>
 </body>
