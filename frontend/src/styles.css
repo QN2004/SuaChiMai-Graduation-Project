@@ -8276,7 +8276,7 @@ del { color: var(--muted); }
 
 .cart-item.cart-item-v2 {
   display: grid;
-  grid-template-columns: 96px minmax(220px, 1fr) 116px 132px 34px;
+  grid-template-columns: 96px minmax(0, 1fr) 124px max-content 34px;
   align-items: center;
   gap: 18px;
   padding: 18px 22px;
@@ -8323,13 +8323,16 @@ del { color: var(--muted); }
 }
 
 .cart-item-name {
+  display: -webkit-box;
   overflow: hidden;
   color: #173640;
   font-size: 16px;
   font-weight: 850;
   line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .cart-item-name:hover { color: var(--primary); }
@@ -9322,17 +9325,21 @@ del { color: var(--muted); }
 }
 
 .checkout-order-item > div:nth-child(2) strong {
+  display: -webkit-box;
   overflow: hidden;
   color: #29454e;
   font-size: 13px;
   line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .checkout-order-item > div:nth-child(2) span {
   color: #849399;
   font-size: 11px;
+  overflow-wrap: anywhere;
 }
 
 .checkout-order-item > b {
@@ -9674,7 +9681,7 @@ del { color: var(--muted); }
 .order-card-details > div:first-child { padding-left: 0; }
 .order-card-details > div:last-child { padding-right: 0; border-right: 0; }
 .order-card-details span { color: #819096; font-size: 11px; font-weight: 700; }
-.order-card-details strong { overflow: hidden; color: #3d555d; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.order-card-details strong { display: block; overflow: hidden; color: #3d555d; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .order-card-details .order-card-amount strong { color: #b82055; font-size: 17px; }
 
 .order-card-foot.order-card-foot-v2 {
@@ -9842,7 +9849,7 @@ del { color: var(--muted); }
 .order-products-head,
 .order-product-row {
   display: grid;
-  grid-template-columns: minmax(240px, 1.4fr) .65fr .45fr .7fr;
+  grid-template-columns: minmax(0, 1.4fr) .65fr .45fr .7fr;
   gap: 16px;
   align-items: center;
 }
@@ -9882,13 +9889,17 @@ del { color: var(--muted); }
   object-fit: cover;
 }
 
+.order-product-info > div { min-width: 0; }
 .order-product-info strong {
+  display: -webkit-box;
   overflow: hidden;
   color: #29454e;
   font-size: 13px;
   line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .order-product-row > span,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { FaBaby, FaChartLine, FaCheck, FaCheckCircle, FaChevronRight, FaClock, FaEdit, FaExclamationTriangle, FaHeartbeat, FaPlus, FaRoute, FaShieldAlt, FaTrashAlt, FaUtensils } from 'react-icons/fa';
+import { FaBaby, FaChartLine, FaCheck, FaCheckCircle, FaChevronRight, FaClock, FaEdit, FaExclamationTriangle, FaHeartbeat, FaPlus, FaRoute, FaShieldAlt, FaTimes, FaTrashAlt, FaUtensils } from 'react-icons/fa';
 import api, { imageUrl } from '../api/client';
 import ReplenishmentList from '../components/ReplenishmentList';
 import { useUiFeedback } from '../context/UiFeedbackContext';
@@ -181,6 +182,20 @@ export default function BabyProfilePage() {
   }, []);
 
   useEffect(() => {
+    if (!showForm) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape' && babies.length) setShowForm(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [showForm, babies.length]);
+
+  useEffect(() => {
     if (!current) { setAdvice(null); setAdviceLoading(false); setAdviceError(''); return; }
     setAdviceLoading(true);
     setAdviceError('');
@@ -264,48 +279,19 @@ export default function BabyProfilePage() {
             {babies.length > 0 && (
               <div className="panel baby-pick">
                 <div className="block-head"><h3>Bé của bạn</h3></div>
-                {babies.map((baby) => (
-                  <button key={baby.id} type="button" className={`baby-pick-item${baby.id === current?.id ? ' active' : ''}`} onClick={() => choose(baby)}>
-                    <span className="baby-avatar"><FaBaby /></span>
-                    <span>
-                      <strong>{baby.name}</strong>
-                      <small>{baby.age_text}{baby.weight_kg ? ` · ${kg(baby.weight_kg)}` : ''}</small>
-                    </span>
-                    {baby.id === current?.id && <span className="tone-chip pink">Đang tư vấn</span>}
-                  </button>
-                ))}
+                <div className="baby-pick-list">
+                  {babies.map((baby) => (
+                    <button key={baby.id} type="button" className={`baby-pick-item${baby.id === current?.id ? ' active' : ''}`} onClick={() => choose(baby)}>
+                      <span className="baby-avatar"><FaBaby /></span>
+                      <span>
+                        <strong>{baby.name}</strong>
+                        <small>{baby.age_text}{baby.weight_kg ? ` · ${kg(baby.weight_kg)}` : ''}</small>
+                        {baby.id === current?.id && <span className="tone-chip pink">Đang tư vấn</span>}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-
-            {showForm && (
-              <form className="panel baby-form" onSubmit={save}>
-                <h3>{editing ? 'Sửa hồ sơ bé' : 'Thêm hồ sơ bé'}</h3>
-                <label>Tên gọi
-                  <input required maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="VD: Bông" />
-                </label>
-                <div className="two">
-                  <label>Ngày sinh
-                    <input required type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} />
-                  </label>
-                  <label>Cân nặng (kg)
-                    <input type="number" step="0.1" min="0.5" max="60" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="6,5" />
-                  </label>
-                </div>
-                <div>
-                  <span className="field-label">Cơ địa / sức khỏe</span>
-                  <div className="condition-chips">
-                    {Object.entries(babyConditions).map(([code, label]) => (
-                      <button key={code} type="button" className={`condition-chip${form.conditions.includes(code) ? ' on' : ''}`} onClick={() => toggleCondition(code)}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn primary" type="submit">{editing ? 'Lưu thay đổi' : 'Tạo hồ sơ'}</button>
-                  {babies.length > 0 && <button className="btn ghost" type="button" onClick={() => setShowForm(false)}>Hủy</button>}
-                </div>
-              </form>
             )}
           </aside>
 
@@ -365,12 +351,63 @@ export default function BabyProfilePage() {
             {adviceError && <div className="baby-advice-state is-error">{adviceError}</div>}
             {advice && <CareJourney key={advice.baby.id} baby={advice.baby} journey={advice.journey} stageProducts={advice.stage_products} />}
 
-            {loaded && !babies.length && (
-              <div className="baby-empty">Tạo hồ sơ đầu tiên ở khung bên trái để nhận gợi ý theo tuổi và cơ địa của bé.</div>
+            {loaded && !babies.length && !showForm && (
+              <div className="baby-empty">Bấm «Thêm hồ sơ bé» để nhận gợi ý theo tuổi và cơ địa của bé.</div>
             )}
           </div>
         </div>
       </div>
+      {showForm && createPortal(
+        <div
+          className="baby-modal-backdrop"
+          role="presentation"
+          onClick={() => { if (babies.length) setShowForm(false); }}
+        >
+          <form
+            className="baby-modal baby-form"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="baby-form-title"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={save}
+          >
+            <div className="baby-modal-head">
+              <h3 id="baby-form-title">{editing ? 'Sửa hồ sơ bé' : 'Thêm hồ sơ bé'}</h3>
+              {babies.length > 0 && (
+                <button type="button" className="baby-modal-close" onClick={() => setShowForm(false)} aria-label="Đóng">
+                  <FaTimes />
+                </button>
+              )}
+            </div>
+            <label>Tên gọi
+              <input autoFocus required maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="VD: Bông" />
+            </label>
+            <div className="two">
+              <label>Ngày sinh
+                <input required type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} />
+              </label>
+              <label>Cân nặng (kg)
+                <input type="number" step="0.1" min="0.5" max="60" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="6,5" />
+              </label>
+            </div>
+            <div>
+              <span className="field-label">Cơ địa / sức khỏe</span>
+              <div className="condition-chips">
+                {Object.entries(babyConditions).map(([code, label]) => (
+                  <button key={code} type="button" className={`condition-chip${form.conditions.includes(code) ? ' on' : ''}`} onClick={() => toggleCondition(code)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="form-actions">
+              <button className="btn primary" type="submit">{editing ? 'Lưu thay đổi' : 'Tạo hồ sơ'}</button>
+              {babies.length > 0 && <button className="btn ghost" type="button" onClick={() => setShowForm(false)}>Hủy</button>}
+            </div>
+          </form>
+        </div>,
+        document.body
+      )}
     </section>
   );
 }
