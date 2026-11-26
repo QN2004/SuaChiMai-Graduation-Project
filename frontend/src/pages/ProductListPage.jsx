@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FaSearch, FaSlidersH, FaTimes } from 'react-icons/fa';
 import api from '../api/client';
@@ -41,6 +41,9 @@ export default function ProductListPage() {
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [listError, setListError] = useState('');
+  // setParams đổi mỗi khi URL đổi; giữ qua ref để effect ghi URL chỉ chạy khi bộ lọc đổi, không ghi đè URL mới bằng bộ lọc cũ.
+  const setParamsRef = useRef(setParams);
+  setParamsRef.current = setParams;
 
   useEffect(() => {
     Promise.all([api.get('/brands'), api.get('/categories')]).then(([brands, categories]) => {
@@ -94,14 +97,14 @@ export default function ProductListPage() {
       if (value !== '' && value !== null && value !== undefined) next[key] = String(value);
     });
     const nextQuery = new URLSearchParams(next).toString();
-    if (params.toString() !== nextQuery) {
-      setParams(next, { replace: true });
+    if (window.location.search.replace(/^\?/, '') !== nextQuery) {
+      setParamsRef.current(next, { replace: true });
     }
 
     return () => {
       alive = false;
     };
-  }, [filters, setParams]);
+  }, [filters]);
 
   const update = (key, value) => setFilters((current) => ({
     ...current,
