@@ -3855,11 +3855,16 @@ del { color: var(--muted); }
 .chat-product-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 6px;
   margin-top: 3px;
 }
 
 .chat-mini-action {
+  box-sizing: border-box;
+  margin: 0;
+  line-height: 1.2;
+  white-space: nowrap;
   min-height: 28px;
   display: inline-flex;
   align-items: center;
@@ -4097,6 +4102,9 @@ del { color: var(--muted); }
 
 .chat-compare-actions a,
 .chat-compare-actions button {
+  box-sizing: border-box;
+  margin: 0;
+  line-height: 1.2;
   min-height: 29px;
   display: inline-flex;
   align-items: center;

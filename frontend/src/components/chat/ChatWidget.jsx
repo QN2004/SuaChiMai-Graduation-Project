@@ -14,7 +14,6 @@ import {
 } from 'react-icons/fa';
 import api, { imageUrl } from '../../api/client';
 import { useCart } from '../../context/CartContext';
-import { useUiFeedback } from '../../context/UiFeedbackContext';
 import { formatDate, stockLabel } from '../../utils/expiry';
 import { money, orderCode, paymentStatusText, statusText, statusTone } from '../../utils/format';
 import mascot from '../../assets/suachimai-chatbot.png';
@@ -55,13 +54,11 @@ const textParts = (text) => String(text || '')
 
 function ProductResultCard({ product }) {
   const { addToCart } = useCart();
-  const { toast } = useUiFeedback();
   const price = Number(product.sale_price || product.price || 0);
   const soldOut = Number(product.stock) <= 0;
 
   const add = () => {
     addToCart(product, 1);
-    toast(`Đã thêm ${product.name} vào giỏ hàng`);
   };
 
   return (
@@ -97,7 +94,6 @@ function ProductResultCard({ product }) {
 
 function ProductComparison({ products }) {
   const { addToCart } = useCart();
-  const { toast } = useUiFeedback();
   if (!products?.length) return null;
   const prices = products
     .map((product) => Number(product.sale_price || product.price || 0))
@@ -172,7 +168,6 @@ function ProductComparison({ products }) {
                       disabled={Number(product.stock) <= 0}
                       onClick={() => {
                         addToCart(product, 1);
-                        toast(`Đã thêm ${product.name} vào giỏ hàng`);
                       }}
                     >
                       <FaShoppingCart /> {Number(product.stock) <= 0 ? 'Hết hàng' : 'Thêm giỏ'}
