@@ -2391,7 +2391,7 @@ del { color: var(--muted); }
   .nav.open { display: flex; }
   .header-actions { width: 100%; justify-content: space-between; }
   .hero { min-height: 520px; align-items: end; }
-  .product-grid, .news-grid, .shop-layout, .detail-layout, .cart-layout, .checkout-grid, .contact-grid, .admin-grid, .product-form { grid-template-columns: 1fr; }
+  .news-grid, .shop-layout, .detail-layout, .cart-layout, .checkout-grid, .contact-grid, .admin-grid, .product-form { grid-template-columns: 1fr; }
   .profile-actions { min-width: 0; }
   .category-grid { grid-template-columns: repeat(2, 1fr); }
   .filters { position: static; }
@@ -10069,4 +10069,18 @@ del { color: var(--muted); }
   .order-card-details > div:last-child { border-bottom: 0; }
   .order-card-main { flex-direction: column; }
   .order-card-v2 .order-card-actions { flex-direction: column; }
+}
+
+/* Ảnh sản phẩm ở trang chi tiết: khung ảnh lấp đầy thẻ (bằng chiều cao thẻ thông tin) thay vì tỉ lệ cố định, để ảnh không bị cắt và nhãn giảm giá nằm đúng góc khung. */
+.product-detail-page .detail-main {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+  min-height: 340px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.product-detail-page .detail-main img {
+  min-height: 0;
+  max-height: 100%;
 }
