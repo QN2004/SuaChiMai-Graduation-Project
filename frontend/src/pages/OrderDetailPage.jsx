@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   FaArrowLeft,
   FaBox,
@@ -16,10 +17,9 @@ import Loading from '../components/Loading';
 import OrderReviews from '../components/OrderReviews';
 import { useUiFeedback } from '../context/UiFeedbackContext';
 import { useFetch } from '../hooks/useFetch';
-import { money, orderCode, paymentStatusText, paymentText, statusText, statusTone } from '../utils/format';
+import { customerCanCancel, money, orderCode, paymentStatusText, paymentText, statusText, statusTone } from '../utils/format';
 import { orderStatusLabel } from '../utils/baby';
 import { formatDate } from '../utils/expiry';
-import { qrPaymentUrl, storePayment } from '../utils/payment';
 
 const parseOrderItems = (raw) => {
   try {
@@ -48,6 +48,58 @@ export default function OrderDetailPage() {
   const { id } = useParams();
   const { toast, confirm } = useUiFeedback();
   const { data, loading, setData } = useFetch(() => api.get(`/orders/${id}`), [id]);
+  const [paying, setPaying] = useState(false);
+  const awaitingOnlinePayment = data?.payment_method === 'ONLINE' && data.payment_status !== 'PAID' && data.order_status !== 'CANCELLED';
+
+  const expiresAt = data?.payment_expires_at ? new Date(data.payment_expires_at).getTime() : null;
+  const [now, setNow] = useState(Date.now());
+  const remainingMs = awaitingOnlinePayment && expiresAt ? Math.max(0, expiresAt - now) : null;
+  const expired = remainingMs === 0;
+
+  useEffect(() => {
+    if (remainingMs === null || expired) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [remainingMs === null, expired]);
+
+  // Quá hạn: máy chủ sẽ tự hủy đơn trong vòng một phút, tải lại cho tới khi thấy trạng thái mới.
+  useEffect(() => {
+    if (!expired) return undefined;
+    const timer = setInterval(() => {
+      api.get(`/orders/${id}`).then((res) => setData(res.data)).catch(() => {});
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [expired, id]);
+
+  // Khách quay lại từ cổng thanh toán: hỏi trạng thái định kỳ cho tới khi tiền về.
+  useEffect(() => {
+    if (!awaitingOnlinePayment) return undefined;
+    let active = true;
+    const check = () => api.get(`/payments/order/${id}`)
+      .then((res) => {
+        if (!active || res.data.payment_status !== 'PAID') return;
+        setData((current) => ({ ...current, payment_status: 'PAID' }));
+        toast('Thanh toán thành công');
+      })
+      .catch(() => {});
+    check();
+    const timer = setInterval(check, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [awaitingOnlinePayment, id]);
+
+  const payOnline = async () => {
+    setPaying(true);
+    try {
+      const res = await api.post('/payments', { order_id: data.id });
+      window.location.assign(res.data.pay_url);
+    } catch (err) {
+      toast(err.message || 'Không thể tạo giao dịch thanh toán', 'error');
+      setPaying(false);
+    }
+  };
 
   const cancel = async () => {
     const ok = await confirm({
@@ -104,7 +156,7 @@ export default function OrderDetailPage() {
           </div>
           <div className="order-detail-header-actions">
             <span className={`status-chip ${statusTone(data.order_status)}`}>{orderStatusLabel(data, statusText)}</span>
-            {data.order_status === 'PENDING' && <button className="btn order-cancel-btn" type="button" onClick={cancel}>Hủy đơn</button>}
+            {customerCanCancel(data) && <button className="btn order-cancel-btn" type="button" onClick={cancel}>Hủy đơn</button>}
           </div>
         </header>
 
@@ -156,26 +208,21 @@ export default function OrderDetailPage() {
 
             {statusKey === 'COMPLETED' && items.length > 0 && <OrderReviews items={items} />}
 
-            {data.payment_method === 'BANK_TRANSFER' && data.payment_status !== 'PAID' && !isCancelled && (
-              <section className="order-detail-card order-payment-qr">
-                <div className="qr-card">
-                  <div className="qr-visual">
-                    <span>VietQR</span>
-                    <img src={qrPaymentUrl({ amount: data.total_amount, orderNumber })} alt="QR chuyển khoản" />
-                  </div>
-                  <div className="qr-info">
-                    <span className="section-kicker">Thanh toán QR</span>
-                    <h3>Chuyển khoản theo mã đơn</h3>
-                    <p>Dùng đúng nội dung bên dưới để cửa hàng đối soát nhanh.</p>
-                    <div className="qr-payment-lines">
-                      <span>Ngân hàng</span><strong>MB Bank</strong>
-                      <span>Số tài khoản</span><strong>{storePayment.accountNo}</strong>
-                      <span>Chủ tài khoản</span><strong>{storePayment.accountName}</strong>
-                      <span>Số tiền</span><strong>{money(data.total_amount)}</strong>
-                      <span>Nội dung</span><strong>{orderNumber}</strong>
-                    </div>
-                  </div>
-                </div>
+            {awaitingOnlinePayment && (
+              <section className="order-detail-card order-payment-online">
+                <span className="section-kicker">Thanh toán online</span>
+                <h3>Đơn hàng đang chờ thanh toán</h3>
+                <p>Mở cổng thanh toán, quét mã QR bằng ứng dụng rồi quay lại đây. Trạng thái sẽ tự cập nhật khi thanh toán xong.</p>
+                {remainingMs !== null && (
+                  <p className="order-payment-countdown">
+                    {expired
+                      ? 'Đã quá hạn thanh toán, đơn hàng sắp được hủy tự động.'
+                      : `Còn ${String(Math.floor(remainingMs / 60000)).padStart(2, '0')}:${String(Math.floor(remainingMs / 1000) % 60).padStart(2, '0')} để thanh toán, quá hạn đơn sẽ tự hủy.`}
+                  </p>
+                )}
+                <button type="button" className="btn primary" onClick={payOnline} disabled={paying || expired}>
+                  {paying ? 'Đang mở cổng thanh toán...' : 'Thanh toán ngay'}
+                </button>
               </section>
             )}
           </div>

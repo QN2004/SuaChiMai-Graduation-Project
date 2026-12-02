@@ -90,13 +90,18 @@ export default function AdminOrderPage() {
                 <td><strong>{order.customer_name}</strong><span className="muted block">{order.phone}</span></td>
                 <td>{money(order.total_amount)}</td>
                 <td><span className="status-chip muted">{paymentText[order.payment_method] || order.payment_method}</span></td>
-                <td>
-                  <select value={order.payment_status || 'UNPAID'} onChange={(event) => update(order.id, { payment_status: event.target.value })}>
+                <td className="order-control-cell">
+                  <select
+                    value={order.payment_status || 'UNPAID'}
+                    disabled={order.order_status === 'CANCELLED'}
+                    title={order.order_status === 'CANCELLED' ? 'Đơn đã hủy, không đổi được trạng thái thanh toán' : undefined}
+                    onChange={(event) => update(order.id, { payment_status: event.target.value })}
+                  >
                     <option value="UNPAID">Chưa thanh toán</option>
                     <option value="PAID">Đã thanh toán</option>
                   </select>
                 </td>
-                <td>
+                <td className="order-control-cell">
                   <select
                     value={order.order_status === 'CANCELLED' ? `CANCELLED:${order.cancel_reason || 'STORE'}` : order.order_status}
                     disabled={!nextStatuses[order.order_status]?.length}

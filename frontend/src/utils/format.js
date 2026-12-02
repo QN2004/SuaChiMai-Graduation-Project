@@ -18,13 +18,18 @@ export const statusText = {
 
 export const paymentText = {
   COD: 'Thanh toán khi nhận hàng',
-  BANK_TRANSFER: 'Chuyển khoản ngân hàng'
+  BANK_TRANSFER: 'Chuyển khoản ngân hàng',
+  ONLINE: 'Thanh toán online'
 };
 
 export const paymentStatusText = {
   PAID: 'Đã thanh toán',
   UNPAID: 'Chưa thanh toán'
 };
+
+// Khách chỉ tự hủy đơn chờ xác nhận; đơn đã trả tiền online phải liên hệ cửa hàng để hoàn tiền.
+export const paidOnline = (order) => order?.payment_method === 'ONLINE' && order?.payment_status === 'PAID';
+export const customerCanCancel = (order) => order?.order_status === 'PENDING' && !paidOnline(order);
 
 export const orderCode = (order) =>
   order?.order_number || `CM${String(order?.id || 0).padStart(6, '0')}`;

@@ -341,6 +341,16 @@
 .btn.small { padding: 7px 14px; font-size: 13px; border-radius: 10px; }
 
 /* ---------- Đơn hàng: lý do hủy, chi tiết lô ---------- */
+.table-wrap td.order-control-cell { vertical-align: top; }
+/* Ô đã khóa: nền xám, chữ nhạt, bỏ mũi tên để nhìn là chỉ xem, không phải ô chọn. */
+.table-wrap td select:disabled {
+  appearance: none;
+  -webkit-appearance: none;
+  background: #f1f4f5;
+  border-style: dashed;
+  color: #8a99a1;
+  cursor: not-allowed;
+}
 .link-btn { display: inline-block; margin-top: 6px; background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font-size: 13px; font-weight: 700; }
 .order-lot-detail > td { background: #fbfcfd; padding: 0 16px 16px; }
 .lot-card { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }

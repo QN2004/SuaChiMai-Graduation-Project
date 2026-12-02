@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   FaArrowLeft,
+  FaCreditCard,
   FaMapMarkerAlt,
   FaMoneyBillWave,
   FaPhoneAlt,
-  FaQrcode,
   FaShieldAlt,
   FaStickyNote,
   FaTruck,
@@ -18,7 +18,6 @@ import { usePricePreview } from '../hooks/usePricePreview';
 import { useBabyCheck } from '../hooks/useBabyCheck';
 import BabyWarnings from '../components/BabyWarnings';
 import { money, paymentText } from '../utils/format';
-import { qrPaymentUrl, storePayment } from '../utils/payment';
 
 export default function CheckoutPage() {
   const { user } = useAuth();
@@ -50,6 +49,17 @@ export default function CheckoutPage() {
   });
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [providers, setProviders] = useState([]);
+  const [provider, setProvider] = useState('');
+
+  useEffect(() => {
+    api.get('/payments/providers')
+      .then((res) => {
+        setProviders(res.data || []);
+        setProvider((current) => current || res.data?.[0]?.id || '');
+      })
+      .catch(() => setProviders([]));
+  }, []);
   const [edited, setEdited] = useState(false);
 
   useEffect(() => {
@@ -79,6 +89,15 @@ export default function CheckoutPage() {
       };
       const res = await api.post('/orders', payload);
       if (!isBuyNow) clearCart();
+      if (form.payment_method === 'ONLINE') {
+        try {
+          const payment = await api.post('/payments', { order_id: res.data.id, provider });
+          window.location.assign(payment.data.pay_url);
+          return;
+        } catch {
+          // Đơn đã tạo: khách thanh toán lại ở trang chi tiết đơn.
+        }
+      }
       navigate(`/my-orders/${res.data.id}`, { replace: true });
     } catch (err) {
       setMessage(err.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.');
@@ -155,33 +174,20 @@ export default function CheckoutPage() {
                   <span className="checkout-payment-icon"><FaTruck /></span>
                   <span><strong>{paymentText.COD}</strong><small>Thanh toán khi nhận sản phẩm</small></span>
                 </label>
-                <label className={form.payment_method === 'BANK_TRANSFER' ? 'active' : ''}>
-                  <input type="radio" name="payment_method" value="BANK_TRANSFER" checked={form.payment_method === 'BANK_TRANSFER'} onChange={(event) => updateField('payment_method', event.target.value)} />
-                  <span className="checkout-payment-icon"><FaQrcode /></span>
-                  <span><strong>{paymentText.BANK_TRANSFER}</strong><small>Quét mã VietQR nhanh chóng</small></span>
-                </label>
+                {providers.map((item) => (
+                  <label key={item.id} className={form.payment_method === 'ONLINE' && provider === item.id ? 'active' : ''}>
+                    <input
+                      type="radio"
+                      name="payment_method"
+                      value="ONLINE"
+                      checked={form.payment_method === 'ONLINE' && provider === item.id}
+                      onChange={() => { updateField('payment_method', 'ONLINE'); setProvider(item.id); }}
+                    />
+                    <span className="checkout-payment-icon"><FaCreditCard /></span>
+                    <span><strong>Thanh toán qua {item.name}</strong><small>Quét mã QR bằng ứng dụng {item.name}</small></span>
+                  </label>
+                ))}
               </div>
-
-              {form.payment_method === 'BANK_TRANSFER' && (
-                <div className="qr-card checkout-qr-card">
-                  <div className="qr-visual">
-                    <span>VietQR</span>
-                    <img src={qrPaymentUrl({ amount: checkoutTotal, orderNumber: `SUACHIMAI ${form.phone || ''}` })} alt="QR chuyển khoản" />
-                  </div>
-                  <div className="qr-info">
-                    <span className="section-kicker">Thanh toán QR</span>
-                    <h3>Quét mã để chuyển khoản</h3>
-                    <p>Mã QR đã điền sẵn số tiền và nội dung thanh toán.</p>
-                    <div className="qr-payment-lines">
-                      <span>Ngân hàng</span><strong>MB Bank</strong>
-                      <span>Số tài khoản</span><strong>{storePayment.accountNo}</strong>
-                      <span>Chủ tài khoản</span><strong>{storePayment.accountName}</strong>
-                      <span>Số tiền</span><strong className="qr-amount">{money(checkoutTotal)}</strong>
-                      <span>Nội dung</span><strong>SUACHIMAI {form.phone || 'SDT'}</strong>
-                    </div>
-                  </div>
-                </div>
-              )}
             </section>
           </div>
 

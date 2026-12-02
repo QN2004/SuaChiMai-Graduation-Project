@@ -13,10 +13,12 @@ import api from '../api/client';
 import { useUiFeedback } from '../context/UiFeedbackContext';
 import { useFetch } from '../hooks/useFetch';
 import {
+  customerCanCancel,
   isCompletedStatus,
   isProcessingStatus,
   money,
   orderCode,
+  paidOnline,
   paymentStatusText,
   paymentText,
   statusText,
@@ -159,9 +161,9 @@ export default function MyOrdersPage() {
                   </div>
 
                   <div className="order-card-foot order-card-foot-v2">
-                    <span>{order.order_status === 'PENDING' ? 'Bạn có thể hủy trước khi cửa hàng xác nhận.' : 'Xem chi tiết để theo dõi đơn hàng.'}</span>
+                    <span>{customerCanCancel(order) ? 'Bạn có thể hủy trước khi cửa hàng xác nhận.' : paidOnline(order) && order.order_status === 'PENDING' ? 'Đơn đã thanh toán online, liên hệ cửa hàng nếu cần hủy.' : 'Xem chi tiết để theo dõi đơn hàng.'}</span>
                     <div className="order-card-actions">
-                      {order.order_status === 'PENDING' && (
+                      {customerCanCancel(order) && (
                         <button
                           className="btn order-cancel-btn"
                           type="button"

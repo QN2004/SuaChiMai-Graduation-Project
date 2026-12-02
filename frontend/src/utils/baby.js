@@ -10,7 +10,8 @@ export const cancelReasonText = {
   CUSTOMER: 'Khách hủy',
   STORE: 'Cửa hàng hủy',
   DELIVERY_FAILED: 'Giao thất bại',
-  RETURNED: 'Hoàn hàng'
+  RETURNED: 'Hoàn hàng',
+  PAYMENT_TIMEOUT: 'Quá hạn thanh toán'
 };
 
 export const orderStatusLabel = (order, statusText) =>
