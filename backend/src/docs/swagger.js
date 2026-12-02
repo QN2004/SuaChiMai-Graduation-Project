@@ -415,7 +415,7 @@ const spec = {
                   phone: { type: 'string' },
                   address: { type: 'string' },
                   note: { type: 'string' },
-                  payment_method: { type: 'string', enum: ['COD', 'BANK_TRANSFER'] },
+                  payment_method: { type: 'string', enum: ['COD', 'ONLINE'] },
                   items: { type: 'array', items: { $ref: '#/components/schemas/OrderItemInput' } }
                 }
               }

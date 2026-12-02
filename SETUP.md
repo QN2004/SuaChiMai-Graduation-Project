@@ -14,6 +14,10 @@ docker compose up --build -d
 | `frontend` | UI `:3001` |
 | `nginx` và các service Dify | Console Dify `:3080` |
 
+## Thanh toán ZaloPay
+
+Xem mục **Thanh toán online (ZaloPay)** trong [README.md](./README.md): khóa sandbox, app ZaloPay Sandbox, callback và hạn thanh toán. Database tạo từ trước cần chạy `database/migrations/2026-11-27-payments.sql`.
+
 ## Kiểm tra import
 
 ```bash

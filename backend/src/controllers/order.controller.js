@@ -2,11 +2,13 @@ import { pool, query } from '../config/db.js';
 import { fail, ok } from '../utils/response.js';
 import { buildOrderLines, todayVN } from '../utils/expiry.js';
 import { syncProductStock } from '../services/stock.service.js';
+import { paymentExpiresAt } from '../payments/timeout.js';
 
 const ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'SHIPPING', 'COMPLETED', 'CANCELLED'];
 const PAYMENT_STATUSES = ['UNPAID', 'PAID'];
+const PAYMENT_METHODS = ['COD', 'ONLINE'];
 // Lý do khi đơn bị hủy. Giao thất bại / Hoàn hàng chỉ có khi hàng đã rời kho (Đã xác nhận, Đang giao).
-export const CANCEL_REASONS = ['CUSTOMER', 'STORE', 'DELIVERY_FAILED', 'RETURNED'];
+export const CANCEL_REASONS = ['CUSTOMER', 'STORE', 'DELIVERY_FAILED', 'RETURNED', 'PAYMENT_TIMEOUT'];
 const adminCancelReason = (reason, fromStatus) => {
   const value = reason || 'STORE';
   if (!['STORE', 'DELIVERY_FAILED', 'RETURNED'].includes(value)) throw new Error('Lý do hủy không hợp lệ');
@@ -27,7 +29,7 @@ export const ORDER_TRANSITIONS = {
 };
 
 // Trả hàng về đúng lô đã lấy lúc đặt (order_detail_batches), rồi tính lại tồn bán được.
-const restoreStock = async (conn, orderId) => {
+export const restoreStock = async (conn, orderId) => {
   const [allocations] = await conn.execute(
     `SELECT odb.batch_id, odb.quantity FROM order_detail_batches odb
      JOIN order_details od ON od.id=odb.order_detail_id
@@ -110,7 +112,7 @@ export const getOrder = async (req, res, next) => {
         .filter((a) => a.order_detail_id === item.id)
         .map((a) => (isAdmin ? { lot_number: a.lot_number, expiry_date: a.expiry_date, quantity: a.quantity } : { expiry_date: a.expiry_date, quantity: a.quantity }))
     }));
-    ok(res, 'Thành công', { ...order, items });
+    ok(res, 'Thành công', { ...order, items, payment_expires_at: paymentExpiresAt(order) });
   } catch (err) {
     next(err);
   }
@@ -147,6 +149,7 @@ export const createOrder = async (req, res, next) => {
   try {
     const { customer_name, phone, address, note, payment_method = 'COD', items = [] } = req.body;
     if (!items.length) return fail(res, 422, 'Giỏ hàng đang trống');
+    if (!PAYMENT_METHODS.includes(payment_method)) return fail(res, 422, 'Phương thức thanh toán không hợp lệ');
     await conn.beginTransaction();
     const orderNumber = `CM${Date.now()}${Math.floor(Math.random() * 1000)}`;
     let total = 0;
@@ -219,6 +222,9 @@ export const updateStatus = async (req, res, next) => {
     }
 
     const order = orders[0];
+    if (order.order_status === 'CANCELLED' && payment_status && payment_status !== order.payment_status) {
+      throw new Error('Đơn đã hủy, không thể đổi trạng thái thanh toán');
+    }
     if (order_status && order_status !== order.order_status) {
       if (!ORDER_TRANSITIONS[order.order_status].includes(order_status)) {
         throw new Error('Không thể chuyển đơn sang trạng thái này');
@@ -226,6 +232,7 @@ export const updateStatus = async (req, res, next) => {
       if (order_status === 'CANCELLED') {
         adminCancelReason(req.body.cancel_reason, order.order_status);
         await restoreStock(conn, order.id);
+        await conn.execute("UPDATE payments SET status='EXPIRED' WHERE order_id=? AND status='PENDING'", [order.id]);
       }
     }
 
@@ -263,6 +270,10 @@ export const cancelOrder = async (req, res, next) => {
     const order = orders[0];
     if (req.user.role !== 'admin' && order.user_id !== req.user.id) throw new Error('Không có quyền hủy đơn');
     const isAdmin = req.user.role === 'admin';
+    // Đơn đã trả tiền online: hủy phải kèm hoàn tiền nên chỉ cửa hàng xử lý, khách không tự hủy.
+    if (!isAdmin && order.payment_method === 'ONLINE' && order.payment_status === 'PAID') {
+      throw new Error('Đơn đã thanh toán online. Vui lòng liên hệ cửa hàng để hủy và hoàn tiền.');
+    }
     // Khách chỉ hủy được đơn chờ xác nhận; quản trị viên còn hủy được đơn đã xác nhận / đang giao
     // (bom hàng, giao thất bại, chuyển khoản không thanh toán) để hoàn lại tồn kho.
     const cancellable = isAdmin ? ORDER_TRANSITIONS[order.order_status].includes('CANCELLED') : order.order_status === 'PENDING';
@@ -272,6 +283,7 @@ export const cancelOrder = async (req, res, next) => {
     const reason = isAdmin ? adminCancelReason(req.body?.cancel_reason, order.order_status) : 'CUSTOMER';
     await restoreStock(conn, order.id);
     await conn.execute("UPDATE orders SET order_status='CANCELLED', cancel_reason=? WHERE id=?", [reason, order.id]);
+    await conn.execute("UPDATE payments SET status='EXPIRED' WHERE order_id=? AND status='PENDING'", [order.id]);
     await conn.commit();
     ok(res, 'Hủy đơn hàng thành công');
   } catch (err) {

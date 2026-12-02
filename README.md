@@ -91,6 +91,20 @@ docker compose --profile tools up -d cloudflared
 
 Điều này sẽ khởi động dịch vụ `cloudflared` trong một container riêng biệt, sử dụng cấu hình và thông tin xác thực bạn đã cung cấp để thiết lập tunnel đến các dịch vụ của bạn.
 
+## Thanh toán online (ZaloPay)
+
+Đơn chọn "Thanh toán qua ZaloPay" được chuyển sang cổng ZaloPay để quét QR bằng ứng dụng ZaloPay. Cổng thanh toán viết theo dạng provider ở `backend/src/payments/`, hiện chỉ bật ZaloPay.
+
+1. Khóa sandbox: điền `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` trong `.env` (xem `.env.example`). Khóa thử nghiệm công khai nằm ở https://github.com/zalopay-samples. Thiếu khóa thì lựa chọn ZaloPay tự ẩn khỏi trang thanh toán.
+2. Điện thoại: cài app **ZaloPay Sandbox** (link tải ở https://github.com/zalopay-samples/test-wallets), đăng ký bằng số điện thoại, mã OTP cố định `111111`, nạp tiền thử vào ví.
+3. Callback (không bắt buộc): đặt `PUBLIC_API_URL` (ví dụ `https://api.suachimai.store`) để ZaloPay gọi `POST /api/payments/zalopay/callback`. Bỏ trống thì trang chi tiết đơn tự hỏi lại trạng thái, chạy được trên localhost.
+4. Hạn thanh toán: `ONLINE_PAYMENT_TIMEOUT_MINUTES` (mặc định 30). Quá hạn mà chưa trả tiền, đơn tự hủy với lý do "Quá hạn thanh toán" và hoàn tồn kho. Đặt thành 1 để thử nhanh.
+5. Database đã có sẵn từ trước: chạy `database/migrations/2026-11-27-payments.sql` một lần.
+
+```bash
+docker exec -i suachimai-mysql mysql -uroot -proot milk_store < database/migrations/2026-11-27-payments.sql
+```
+
 ## Cấu trúc
 
 ```text
