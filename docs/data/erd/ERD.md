@@ -11,6 +11,7 @@ erDiagram
     PRODUCTS ||--o{ REVIEWS : receives
     USERS ||--o{ ORDERS : places
     ORDERS ||--o{ ORDER_DETAILS : includes
+    ORDERS ||--o{ PAYMENTS : paid_by
     PRODUCTS ||--o{ ORDER_DETAILS : appears_in
 
     CATEGORIES {
@@ -102,7 +103,7 @@ erDiagram
         DECIMAL total_amount
         ENUM order_status
         ENUM payment_status
-        ENUM payment_method
+        ENUM payment_method "COD, BANK_TRANSFER (đơn cũ), ONLINE"
         VARCHAR customer_name
         VARCHAR customer_email
         VARCHAR customer_phone
@@ -110,6 +111,19 @@ erDiagram
         TEXT shipping_notes
         TIMESTAMP created_at
         TIMESTAMP updated_at
+    }
+
+    PAYMENTS {
+        INT id PK
+        INT order_id FK
+        VARCHAR provider "zalopay"
+        VARCHAR txn_ref UK "app_trans_id"
+        VARCHAR provider_txn_id
+        DECIMAL amount
+        ENUM status "PENDING, PAID, FAILED, EXPIRED"
+        TEXT pay_url
+        DATETIME paid_at
+        TIMESTAMP created_at
     }
 
     ORDER_DETAILS {

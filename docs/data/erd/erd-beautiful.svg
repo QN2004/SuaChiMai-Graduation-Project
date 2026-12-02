@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1280" viewBox="0 0 1600 1280">
   <defs>
     <linearGradient id="pageBg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#f8fafc"/>
@@ -48,7 +48,7 @@
     </style>
   </defs>
 
-  <rect width="1600" height="1120" fill="url(#pageBg)"/>
+  <rect width="1600" height="1280" fill="url(#pageBg)"/>
 
   <text x="80" y="68" class="title">ERD - Milk Store Database</text>
   <text x="80" y="96" class="subtitle">Source: database/suachimai_schema.sql - relationship view for the Sua Chi Mai system</text>
@@ -222,6 +222,19 @@
     <text x="18" y="27" class="headText">STATISTICS</text>
     <text x="18" y="66" class="field">id, date, total_orders</text>
     <text x="18" y="90" class="field muted">total_revenue, total_customers</text>
+  </g>
+
+
+  <text x="80" y="1110" class="section">ONLINE PAYMENT</text>
+  <path class="relStrong" d="M755 900 C755 960 755 1060 755 1140"/>
+  <text x="768" y="1122" class="relLabel">1 to many (pays)</text>
+  <g class="table" transform="translate(550 1140)">
+    <rect class="card" width="380" height="112" rx="12"/>
+    <rect width="380" height="42" rx="12" fill="url(#neutralHead)"/>
+    <path d="M0 30 H380 V42 H0 Z" fill="url(#neutralHead)"/>
+    <text x="18" y="27" class="headText">PAYMENTS</text>
+    <text x="18" y="66" class="field">id, order_id -&gt; orders.id, provider, txn_ref</text>
+    <text x="18" y="90" class="field muted">amount, status, pay_url, paid_at</text>
   </g>
 
   <!-- Note -->

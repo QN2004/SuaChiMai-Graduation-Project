@@ -4,6 +4,7 @@ USE milk_store;
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS contacts;
 DROP TABLE IF EXISTS reviews;
+DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS order_detail_batches;
 DROP TABLE IF EXISTS order_details;
 DROP TABLE IF EXISTS orders;
@@ -126,15 +127,34 @@ CREATE TABLE orders (
   address TEXT NOT NULL,
   note TEXT,
   total_amount DECIMAL(12,2) NOT NULL,
-  payment_method ENUM('COD','BANK_TRANSFER') DEFAULT 'COD',
+  payment_method ENUM('COD','BANK_TRANSFER','ONLINE') DEFAULT 'COD',
   payment_status ENUM('UNPAID','PAID') DEFAULT 'UNPAID',
   order_status ENUM('PENDING','CONFIRMED','SHIPPING','COMPLETED','CANCELLED') DEFAULT 'PENDING',
   -- Lý do khi đơn ở trạng thái Đã hủy: khách hủy, cửa hàng hủy, giao thất bại, hoàn hàng.
-  cancel_reason ENUM('CUSTOMER','STORE','DELIVERY_FAILED','RETURNED') NULL,
+  cancel_reason ENUM('CUSTOMER','STORE','DELIVERY_FAILED','RETURNED','PAYMENT_TIMEOUT') NULL,
   completed_at DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Giao dịch thanh toán online qua cổng (ZaloPay...). Một đơn có thể có nhiều lần thử.
+CREATE TABLE payments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL,
+  provider VARCHAR(30) NOT NULL,
+  txn_ref VARCHAR(64) NULL,
+  provider_ref VARCHAR(255) NULL,
+  provider_txn_id VARCHAR(64) NULL,
+  amount DECIMAL(12,2) NOT NULL,
+  status ENUM('PENDING','PAID','FAILED','EXPIRED') NOT NULL DEFAULT 'PENDING',
+  pay_url TEXT NULL,
+  paid_at DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_payments_txn (provider, txn_ref),
+  KEY idx_payments_order (order_id),
+  CONSTRAINT fk_payments_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 
 CREATE TABLE order_details (
