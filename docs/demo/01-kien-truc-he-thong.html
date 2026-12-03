@@ -441,7 +441,7 @@ body.print-mode #printRoot { display: block; }
     uploads: { title: 'Volume ảnh', role: 'Ảnh sản phẩm được lưu trên thư mục gắn từ máy chủ, không mất khi build lại image; phục vụ qua /uploads.', tech: 'Docker bind mount', files: 'backend/src/uploads' },
     dify: { title: 'Dify (tự host)', role: 'Chạy workflow trợ lý Mai: phân loại câu hỏi 8 nhóm, truy xuất tri thức từ 6 tài liệu PDF (Weaviate), gọi ngược API cửa hàng, sinh câu trả lời bằng LLM.', tech: 'api, worker, web, nginx, plugin_daemon, sandbox, PostgreSQL, Redis, Weaviate', port: '3080 (nginx)', files: 'dify/docker-compose.yaml, docs/ai/AI Assistant.ifpkg' },
     openrouter: { title: 'OpenRouter', role: 'Cổng gọi mô hình ngôn ngữ: Gemini 2.5 Flash cho mọi bước của workflow (viết lại, phân loại, phân tích, trả lời); DeepSeek tạo câu hỏi gợi ý tiếp theo; cung cấp embedding cho tri thức.', tech: 'Plugin langgenius/openrouter', files: 'docs/ai/AI Assistant.ifpkg' },
-    vietqr: { title: 'VietQR', role: 'Sinh ảnh QR chuyển khoản theo số tiền và mã đơn. Trình duyệt tải ảnh trực tiếp.', tech: 'img.vietqr.io', files: 'frontend/src/utils/payment.js' },
+    vietqr: { title: 'ZaloPay', role: 'Cổng thanh toán online (sandbox). Backend tạo giao dịch ký HMAC-SHA256, khách quét QR bằng app ZaloPay, ZaloPay gọi callback hoặc backend hỏi lại để xác nhận. Viết theo dạng provider để thêm cổng khác.', tech: 'sb-openapi.zalopay.vn · qcgateway.zalopay.vn', files: 'backend/src/payments/providers/zalopay.js, backend/src/services/payment.service.js' },
     cloudflare: { title: 'Cloudflare Tunnel', role: 'Đưa hệ thống ra Internet không cần mở cổng: suachimai.store, api.suachimai.store, dify.suachimai.store.', tech: 'cloudflared (profile tools)', files: 'cloudflared/config.yml' }
   };
 
@@ -483,7 +483,7 @@ body.print-mode #printRoot { display: block; }
     box('cloudflare', 'edge', 790, 30, 190, 58, 'Cloudflare Tunnel', 'tùy chọn · tên miền');
     // Lớp 2
     box('frontend', 'fe', 200, 146, 620, 66, 'Frontend · Nginx + React SPA', ':3000 · phục vụ giao diện, proxy /api và /uploads sang backend');
-    box('vietqr', 'ext', 850, 146, 130, 66, 'VietQR', 'QR thanh toán');
+    box('vietqr', 'ext', 850, 146, 130, 66, 'ZaloPay', 'Cổng thanh toán');
     // Lớp 3
     box('backend', 'be', 200, 276, 620, 160, 'Backend · Node.js + Express', ':5000 · REST API JSON · Swagger /api/docs');
     const pills = [
@@ -501,7 +501,7 @@ body.print-mode #printRoot { display: block; }
     arrow('M625,88 L625,144', 'HTTPS', 634, 120);
     arrow('M885,88 L885,110 L780,110 L780,144', '', 0, 0, true);
     arrow('M820,179 L848,179', '', 0, 0);
-    txt(svg, 915, 232, 'alabel', 'tải ảnh QR', 'middle');
+    txt(svg, 915, 232, 'alabel', 'thanh toán online', 'middle');
     arrow('M510,212 L510,274', 'REST /api · JSON · JWT Bearer', 520, 248);
     arrow('M310,436 L310,518', 'SQL (mysql2)', 320, 482);
     arrow('M505,436 L505,518', 'ghi ảnh', 515, 504);
@@ -522,7 +522,7 @@ body.print-mode #printRoot { display: block; }
     fs: { t: 'Volume ảnh', s: 'src/uploads', k: 'data' },
     dify: { t: 'Dify', s: 'workflow AI', k: 'ai' },
     llm: { t: 'OpenRouter', s: 'Gemini · DeepSeek', k: 'ext' },
-    qr: { t: 'VietQR', s: 'img.vietqr.io', k: 'ext' },
+    qr: { t: 'ZaloPay', s: 'qcgateway.zalopay.vn', k: 'ext' },
     docker: { t: 'Docker', s: 'compose up', k: 'actor' },
     init: { t: 'db-init', s: 'chạy 1 lần', k: 'data' },
     cf: { t: 'Cloudflare', s: 'tunnel', k: 'edge' }
@@ -833,14 +833,14 @@ body.print-mode #printRoot { display: block; }
         { from: 'user', to: 'fe', label: 'Bấm “Đặt hàng”', d: 'Giỏ hàng lưu trong CartContext. Trang /checkout yêu cầu đăng nhập (ProtectedRoute).' },
         { from: 'fe', to: 'be', label: 'POST /api/orders/preview', d: 'Xem trước giá theo FEFO, gồm giảm giá lô cận date. Chưa khóa, chưa trừ tồn.' },
         { from: 'be', to: 'fe', res: true, label: 'Giá dự kiến theo lô', d: 'Trang checkout hiển thị tổng tiền và thông tin giao hàng để khách xác nhận.' },
-        { from: 'fe', to: 'be', label: 'POST /api/orders (JWT)', d: 'Gửi thông tin nhận hàng, phương thức thanh toán (COD hoặc BANK_TRANSFER) và danh sách sản phẩm.' },
+        { from: 'fe', to: 'be', label: 'POST /api/orders (JWT)', d: 'Gửi thông tin nhận hàng, phương thức thanh toán (COD hoặc ONLINE) và danh sách sản phẩm.' },
         { from: 'be', label: 'auth: kiểm tra token', d: 'Middleware auth giải mã JWT và kiểm tra tài khoản còn hoạt động.' },
         { from: 'be', to: 'db', label: 'BEGIN · khóa lô FOR UPDATE', d: 'Mở transaction, khóa dòng sản phẩm và các lô còn hàng để hai đơn đồng thời không bán trùng.' },
         { from: 'be', label: 'Chia số lượng theo HSD gần nhất', d: 'FEFO: lấy lô hết hạn sớm nhất trước, chỉ dùng lô còn đủ hạn tối thiểu (số ngày dùng hết + 7 ngày giao).' },
         { from: 'be', to: 'db', label: 'Ghi đơn · trừ lô · COMMIT', d: 'Ghi orders, order_details, order_detail_batches; trừ remaining từng lô; syncProductStock tính lại tồn; commit.' },
         { from: 'be', to: 'fe', res: true, label: 'Mã đơn, tổng tiền', d: 'Trả về đơn mới với trạng thái PENDING / UNPAID.' },
-        { from: 'fe', to: 'qr', label: 'Tải ảnh QR (nếu chuyển khoản)', d: 'Trình duyệt tải ảnh VietQR có sẵn số tiền và nội dung là mã đơn.' },
-        { from: 'fe', to: 'user', res: true, label: 'Trang chi tiết đơn + QR', d: 'Khách quét QR để chuyển khoản; admin xác nhận đã thanh toán ở trang quản trị.' }
+        { from: 'fe', to: 'qr', label: 'POST /api/payments → cổng ZaloPay (nếu trả online)', d: 'Backend tạo giao dịch ZaloPay (ký mac bằng key1) và trả pay_url; trình duyệt chuyển sang cổng để khách quét QR bằng app ZaloPay.' },
+        { from: 'fe', to: 'user', res: true, label: 'Về trang chi tiết đơn', d: 'ZaloPay chuyển khách về /my-orders/:id; đơn tự thành Đã thanh toán khi ZaloPay gọi callback hoặc khi trang hỏi lại trạng thái. Quá hạn (mặc định 30 phút) mà chưa trả thì đơn tự hủy và hoàn kho.' }
       ] },
     { id: 'chat', name: 'Trợ lý AI Mai', title: 'Trợ lý AI “Mai”', sub: 'Khung chat trên mọi trang cửa hàng',
       lanes: ['user', 'fe', 'be', 'db', 'dify', 'llm'],

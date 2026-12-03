@@ -20,7 +20,7 @@
         "id": "checkout",
         "label": "Đặt hàng",
         "focus": ["shopper", "spa", "api", "mysql", "vietqr"],
-        "note": "Checkout POST /api/orders; COD ghi DB, BANK_TRANSFER thêm QR VietQR."
+        "note": "Checkout POST /api/orders; COD ghi DB, ONLINE tạo giao dịch ZaloPay (POST /api/payments) rồi chuyển sang cổng quét QR."
       },
       {
         "id": "admin-ops",
@@ -115,9 +115,9 @@
     {
       "id": "vietqr",
       "type": "external",
-      "label": "img.vietqr.io",
-      "sublabel": "QR chuyển khoản",
-      "sources": [{ "path": "frontend/src/utils/payment.js", "line": 14, "end_line": 21, "label": "VietQR" }],
+      "label": "ZaloPay Gateway",
+      "sublabel": "Thanh toán online",
+      "sources": [{ "path": "backend/src/payments/providers/zalopay.js", "line": 53, "end_line": 78, "label": "ZaloPay" }],
       "pos": [300, 470],
       "size": [188, 72]
     }
@@ -182,7 +182,7 @@
       "id": "spa-vietqr",
       "from": "spa",
       "to": "vietqr",
-      "label": "BANK_TRANSFER QR",
+      "label": "ONLINE · ZaloPay",
       "variant": "dashed",
       "labelDy": 24
     }
@@ -199,7 +199,7 @@
       "dot": "amber",
       "title": "Output",
       "items": [
-        "UI + JSON; đơn/kho trong MySQL; ảnh /uploads; QR VietQR"
+        "UI + JSON; đơn/kho trong MySQL; ảnh /uploads; cổng ZaloPay"
       ]
     }
   ]

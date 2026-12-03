@@ -136,8 +136,11 @@ Các trạng thái chính gồm: chờ xác nhận, đã xác nhận, đang giao
 | YC-20 | Chỉ khách đã đăng nhập mới được đặt hàng. |
 | YC-21 | Khách phải cung cấp người nhận, số điện thoại và địa chỉ giao hàng. |
 | YC-22 | Khách có thể thêm ghi chú cho đơn hàng. |
-| YC-23 | Khách có thể chọn trả tiền khi nhận hàng hoặc chuyển khoản. |
-| YC-24 | Khi chọn chuyển khoản, hệ thống hiển thị mã QR và thông tin thanh toán. |
+| YC-23 | Khách có thể chọn trả tiền khi nhận hàng (COD) hoặc thanh toán online qua ZaloPay. |
+| YC-24 | Khi chọn ZaloPay, hệ thống tạo giao dịch và chuyển khách sang cổng thanh toán để quét mã QR bằng ứng dụng ZaloPay; thanh toán xong khách quay về trang chi tiết đơn. |
+| YC-24a | Đơn thanh toán online tự chuyển sang Đã thanh toán khi ZaloPay xác nhận (callback hoặc truy vấn lại), không cần cửa hàng đối soát. |
+| YC-24b | Đơn thanh toán online quá hạn (mặc định 30 phút) mà chưa trả tiền sẽ tự hủy với lý do Quá hạn thanh toán và hoàn tồn kho về đúng lô. |
+| YC-24c | Đơn đã hủy không đổi được trạng thái thanh toán. |
 | YC-25 | Trước khi tạo đơn, hệ thống kiểm tra lại giá và số lượng hàng. |
 | YC-26 | Khi đặt hàng thành công, số lượng sản phẩm được trừ khỏi kho. |
 | YC-27 | Sau khi đặt hàng, khách được chuyển tới trang chi tiết đơn. |

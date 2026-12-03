@@ -239,7 +239,7 @@ docker restart suachimai-backend</code></pre></li>
       <li>Trang Meiji Infant Formula có nhãn “Cận date −20%”; Enfamil A2 NeuroPro số 2 báo “tạm ngừng bán online”.</li>
       <li>Đăng nhập được <code>admin@gmail.com</code>; hỏi trợ lý một câu và nhận được trả lời.</li>
       <li>Màn hình quản trị là <b>cửa sổ ẩn danh</b> (hoặc trình duyệt khác) — nếu dùng chung, hai tài khoản sẽ đá nhau đăng xuất.</li>
-      <li>Giỏ hàng ở màn hình khách đang trống; máy có Internet (ảnh QR và trợ lý AI cần mạng).</li>
+      <li>Giỏ hàng ở màn hình khách đang trống; máy có Internet (cổng ZaloPay và trợ lý AI cần mạng); điện thoại đã cài ZaloPay Sandbox và có số dư trong ví thử.</li>
     </ol>
 
     <h3>Trợ lý AI</h3>
@@ -259,7 +259,7 @@ docker restart suachimai-backend</code></pre></li>
       <tbody>
         <tr><td>Trang trắng, “Không thể kết nối máy chủ”</td><td><code>docker compose ps</code> → <code>docker logs --tail 50 suachimai-backend</code> → <code>docker compose up -d</code>. Trong lúc chờ: trình bày sơ đồ phần 1.</td></tr>
         <tr><td>Tên miền <code>suachimai.store</code> không vào được</td><td>Chuyển sang <code>localhost:3000</code> (cả web khách và <code>/admin</code>).</td></tr>
-        <tr><td>Ảnh QR VietQR không hiện</td><td>Mất Internet. Chỉ vào các dòng Ngân hàng / Số tài khoản / Số tiền / Nội dung ngay bên cạnh — đó chính là dữ liệu trong mã QR.</td></tr>
+        <tr><td>Cổng ZaloPay không mở hoặc QR không hiện</td><td>Mất Internet hoặc cổng sandbox lỗi. Đơn đã được tạo: mở lại ở Đơn hàng của tôi rồi bấm “Thanh toán ngay” (tạo link mới), hoặc đặt đơn mới bằng thanh toán khi nhận hàng.</td></tr>
         <tr><td>Tải ảnh lên báo “Chỉ cho phép upload hình ảnh”</td><td>Dùng ảnh JPG/PNG/WebP dưới 5 MB.</td></tr>
       </tbody>
     </table></div>
@@ -318,8 +318,8 @@ docker restart suachimai-backend</code></pre>
         a: 'Giỏ chỉ là giá xem trước; giá cuối tính lúc bấm đặt. Đơn đã đặt lưu lại tên, giá, số lô, HSD <b>tại thời điểm mua</b>, nên đổi giá sau đó không ảnh hưởng đơn cũ và doanh thu.' },
       { q: 'Hàng nằm trong giỏ mấy ngày, đến lúc đặt thì lô đã gần hết hạn?', st: 'ok',
         a: 'Lúc đặt, từng lô được phân loại lại theo ngày hôm nay. Lô không còn đủ hạn tối thiểu bị bỏ qua, hệ thống lấy lô kế tiếp hoặc báo không đủ hàng. Job đồng bộ mỗi giờ cập nhật số tồn hiển thị.' },
-      { q: 'Khách chọn chuyển khoản nhưng không chuyển, hoặc chuyển sai số tiền?', st: 'part',
-        a: 'Đơn ở trạng thái Chưa thanh toán. Admin đối soát theo mã đơn (nội dung chuyển khoản có sẵn trong QR), đúng thì đánh dấu Đã thanh toán, không chuyển thì hủy với lý do Cửa hàng hủy — hàng về đúng lô.',
+      { q: 'Khách chọn thanh toán ZaloPay nhưng không quét QR?', st: 'ok',
+        a: 'Đơn giữ trạng thái Chưa thanh toán và trang chi tiết đếm ngược 30 phút (biến <code>ONLINE_PAYMENT_TIMEOUT_MINUTES</code>). Quá hạn, máy chủ hỏi lại ZaloPay lần cuối; vẫn chưa thấy tiền thì tự hủy với lý do <b>Quá hạn thanh toán</b> và trả hàng về đúng lô. Nếu khách trả đúng lúc đó, đơn được giữ lại.',
         gap: 'Chưa tự hủy đơn quá hạn thanh toán, nên hàng bị giữ tới khi admin hủy; chưa đối soát tự động. Hướng: tự hủy sau 24 giờ, nhận webhook từ ngân hàng / cổng thanh toán.' },
       { q: 'Khách “bom hàng” COD, hoặc shipper giao thất bại?', st: 'ok',
         a: 'Admin hủy đơn với lý do Giao thất bại hoặc Hoàn hàng (chỉ chọn được khi đơn Đã xác nhận / Đang giao). Hàng cộng lại <b>đúng lô cũ</b>, kể cả HSD. Khách bom nhiều lần: khóa tài khoản.',
@@ -389,7 +389,7 @@ docker restart suachimai-backend</code></pre>
         a: 'Các container đặt <code>restart: unless-stopped</code> nên tự chạy lại; dữ liệu MySQL nằm trên volume riêng, không mất khi khởi động lại. Có script <code>scripts/export-db-backup.cjs</code> xuất CSDL ra file SQL.',
         gap: 'Sao lưu đang chạy tay. Hướng: sao lưu tự động hằng ngày, lưu ra máy khác.' },
       { q: 'Cửa hàng mất Internet?', st: 'part',
-        a: 'Web công khai đi qua Cloudflare Tunnel nên cần Internet; ảnh QR và trợ lý AI cũng cần mạng. Trong mạng nội bộ vẫn vào trang quản trị qua địa chỉ máy chủ.',
+        a: 'Web công khai đi qua Cloudflare Tunnel nên cần Internet; cổng ZaloPay và trợ lý AI cũng cần mạng. Trong mạng nội bộ vẫn vào trang quản trị qua địa chỉ máy chủ.',
         gap: 'Hướng: chế độ bán tại quầy ngoại tuyến, đồng bộ khi có mạng.' },
       { q: 'Sai múi giờ có làm lệch hạn sử dụng không?', st: 'ok',
         a: 'Mọi phép tính ngày dùng giờ Việt Nam; container chạy múi giờ Asia/Ho_Chi_Minh; cột ngày NSX/HSD đọc dạng chuỗi YYYY-MM-DD để không lệch ngày khi đổi múi giờ.' },
@@ -438,7 +438,7 @@ docker restart suachimai-backend</code></pre>
         ['Xuất kho FEFO, tự khóa bán lô không đủ hạn, gợi ý giảm giá lô cận date.', 'Hồ sơ bé: tính giai đoạn sữa, cảnh báo sai tuổi và dị ứng, nhắc mua lại.', 'Trợ lý AI tư vấn từ tài liệu cửa hàng, nhưng giá và HSD luôn lấy từ CSDL.']],
       ['Em đã làm được những gì, chưa làm được gì?', 'Hạn chế',
         'Em hoàn thành đủ luồng mua hàng cho khách và quản trị cho cửa hàng; chưa làm thanh toán tự xác nhận, thông báo và quên mật khẩu.',
-        ['Khách: tìm, lọc, giỏ hàng, đặt hàng COD và QR, đánh giá, hồ sơ bé, trợ lý AI.', 'Quản trị: sản phẩm, lô hàng, đơn hàng, khách hàng, liên hệ, đánh giá, thống kê.', 'Chưa làm: thanh toán online tự xác nhận, email/SMS, quên mật khẩu, nhiều kho.']],
+        ['Khách: tìm, lọc, giỏ hàng, đặt hàng COD và ZaloPay, đánh giá, hồ sơ bé, trợ lý AI.', 'Quản trị: sản phẩm, lô hàng, đơn hàng, khách hàng, liên hệ, đánh giá, thống kê.', 'Chưa làm: hoàn tiền tự động cho đơn đã trả mà bị hủy, thêm cổng thanh toán khác (đã có khung provider), email/SMS, quên mật khẩu, nhiều kho.']],
       ['Trình bày kiến trúc hệ thống.', 'Làm rõ',
         'Hệ thống có 3 tầng chạy bằng Docker: giao diện React, API Express, CSDL MySQL; trợ lý AI chạy riêng trên Dify.',
         ['Trình duyệt chỉ gọi API; mọi quy tắc nghiệp vụ nằm ở API.', 'Chỉ backend được gọi Dify, khóa AI không bao giờ xuống trình duyệt.', 'Cả hệ thống dựng bằng một lệnh <code>docker compose up</code>.'],
@@ -615,8 +615,8 @@ docker restart suachimai-backend</code></pre>
         { s: 'A', fix: 'Giỏ không tách 2 dòng: lô cận date đã hết. Vẫn đặt đơn, rồi giải thích FEFO bằng sơ đồ “Đặt hàng” ở phần 1.', do: 'Mở Meiji Infant Formula (0–12 tháng), thêm 10 lon, vào Giỏ hàng.',
           see: 'Giỏ tách 2 dòng: 8 lon giảm 20% kèm HSD, và 2 lon giá thường 575.000đ.',
           say: 'Lô cận date chỉ còn 8 lon. Hệ thống xuất lô hết hạn sớm nhất trước — gọi là FEFO — rồi mới sang lô sau, nên giá chia theo lô.' },
-        { s: 'A', fix: 'Ảnh QR không hiện (mất mạng): chỉ vào các dòng Ngân hàng / Số tiền / Nội dung bên cạnh mã.', do: 'Bấm “Tiến hành thanh toán”: thông tin nhận hàng đã tự điền; chọn “Thanh toán QR”, bấm Hoàn tất đơn hàng.',
-          see: 'Mã VietQR có sẵn số tiền và nội dung là mã đơn; đơn ở trạng thái Chờ xác nhận.',
+        { s: 'A', fix: 'Cổng ZaloPay không mở (mất mạng): đổi sang thanh toán khi nhận hàng và nói rõ đây là cổng sandbox.', do: 'Bấm “Tiến hành thanh toán”: thông tin nhận hàng đã tự điền; chọn “Thanh toán qua ZaloPay”, bấm Đặt hàng rồi quét QR bằng app ZaloPay Sandbox.',
+          see: 'Cổng ZaloPay hiện mã QR đúng số tiền; sau khi quét, quay về trang đơn với trạng thái “Đã thanh toán”.',
           say: 'Khi bấm đặt, máy chủ mở một giao dịch và khóa các lô, nên hai người mua cùng lúc không thể mua quá số lượng.' },
         { s: 'A', do: 'Mở lại trang Meiji.',
           see: 'Nhãn cận date đã biến mất.',
@@ -657,13 +657,13 @@ docker restart suachimai-backend</code></pre>
         { s: 'B', do: 'Vào Đơn hàng, lọc “Chờ xác nhận”. Ở đơn của Đỗ Ngọc Mai bấm “Chi tiết lô”.',
           see: 'Bảng “Xuất từ lô (FEFO)”: 8 lon lô L006-CD và 2 lon lô thường.',
           say: 'Mỗi dòng đơn ghi lại lấy bao nhiêu từ lô nào. Nếu nhà sản xuất thu hồi một lô, cửa hàng biết ngay đã bán cho ai.' },
-        { s: 'B', do: 'Đơn Ngọc Mai: đối soát chuyển khoản, chọn “Đã thanh toán”; chuyển Đã xác nhận → Đang giao.',
+        { s: 'B', do: 'Đơn Ngọc Mai (đơn chuyển khoản cũ): xác nhận đã thu tiền, chọn “Đã thanh toán”; chuyển Đã xác nhận → Đang giao.',
           say: 'Đơn chỉ đi tới theo đúng thứ tự; Hoàn thành và Đã hủy là trạng thái cuối, không sửa lại được.' },
         { s: 'B', do: 'Đơn Lan Anh (thanh toán khi nhận): chuyển lần lượt Đã xác nhận → Đang giao → Hoàn thành, rồi chọn “Đã thanh toán”.',
           see: 'Doanh thu hoàn thành ở đầu trang tăng.',
           say: 'Shipper thu tiền khi giao nên cửa hàng đánh dấu đã thanh toán lúc hoàn thành. Doanh thu chỉ tính đơn đã hoàn thành.' },
         { s: 'A', opt: true, acct: 'ngocmai@gmail.com', do: 'Mở chi tiết đơn Meiji của chị Ngọc Mai.',
-          see: 'Thanh tiến trình đã sang “Đang giao”, trạng thái tiền “Đã thanh toán”, mã QR không còn hiện.' }
+          see: 'Thanh tiến trình đã sang “Đang giao”, trạng thái tiền “Đã thanh toán”.' }
       ] },
       { title: 'Sản phẩm & danh mục', min: 4, acct: 'ngocmai@gmail.com', arch: ['code', 'Cấu trúc mã'],
         goal: 'Nhập đúng loại sữa khách vừa hỏi; dữ liệu sản phẩm đủ để web tự tư vấn và tự tính hạn bán.', steps: [

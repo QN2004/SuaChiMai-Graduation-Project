@@ -62,11 +62,11 @@
   <div class="frame">
     <p class="eyebrow">Architecture · Sữa Chi Mai</p>
     <h1>Kiến trúc hệ thống</h1>
-    <p class="lede">Khách và quản trị vào SPA. SPA gọi API. API ghi MySQL và ảnh upload. db-init nạp schema lần đầu. Chuyển khoản lấy QR từ VietQR.</p>
+    <p class="lede">Khách và quản trị vào SPA. SPA gọi API. API ghi MySQL và ảnh upload. db-init nạp schema lần đầu. Thanh toán online đi qua cổng ZaloPay.</p>
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="suachimai-system-architecture-title suachimai-system-architecture-desc">
         <title id="suachimai-system-architecture-title">Kiến trúc hệ thống Sữa Chi Mai</title>
-        <desc id="suachimai-system-architecture-desc">Khách và quản trị mở SPA, SPA gọi API, API đọc MySQL và ghi uploads, db-init nạp schema từ thư mục database, và cửa hàng lấy mã QR VietQR khi chuyển khoản.</desc>
+        <desc id="suachimai-system-architecture-desc">Khách và quản trị mở SPA, SPA gọi API, API đọc MySQL và ghi uploads, db-init nạp schema từ thư mục database, và khách thanh toán online qua cổng ZaloPay.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64737d"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#d03169"/></marker>
@@ -102,7 +102,7 @@
         <rect x="904" y="392" width="48" height="12" rx="2" fill="#fff9fb"/>
         <text x="928" y="401" fill="#5c737d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">UPLOAD</text>
         <rect x="276" y="456" width="52" height="12" rx="2" fill="#fff9fb"/>
-        <text x="302" y="465" fill="#5c737d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">VIETQR</text>
+        <text x="302" y="465" fill="#5c737d" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ZALOPAY</text>
 
         <rect x="96" y="204" width="168" height="72" rx="6" fill="#fff9fb"/>
         <rect x="96" y="204" width="168" height="72" rx="6" fill="rgba(100,115,125,0.10)" stroke="#5c737d" stroke-width="1"/>
@@ -122,8 +122,8 @@
         <rect x="96" y="488" width="168" height="72" rx="6" fill="rgba(18,43,53,0.03)" stroke="rgba(18,43,53,0.30)" stroke-width="1"/>
         <rect x="104" y="496" width="28" height="12" rx="2" fill="transparent" stroke="rgba(18,43,53,0.28)" stroke-width="0.8"/>
         <text x="118" y="505" fill="#5c737d" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QR</text>
-        <text x="180" y="528" fill="#122b35" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">img.vietqr.io</text>
-        <text x="180" y="544" fill="#64737d" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">QR chuyển khoản</text>
+        <text x="180" y="528" fill="#122b35" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">ZaloPay Gateway</text>
+        <text x="180" y="544" fill="#64737d" font-size="9" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Thanh toán online</text>
 
         <rect x="672" y="24" width="200" height="72" rx="6" fill="#fff9fb"/>
         <rect x="672" y="24" width="200" height="72" rx="6" fill="rgba(18,43,53,0.03)" stroke="rgba(18,43,53,0.30)" stroke-width="1"/>

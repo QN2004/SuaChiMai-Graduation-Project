@@ -93,14 +93,15 @@ Việc chia thành các nhóm giúp người đọc dễ hình dung Sữa Chi Ma
 - Lấy sẵn thông tin nhận hàng từ hồ sơ.
 - Cho phép chỉnh người nhận, số điện thoại và địa chỉ.
 - Cho phép thêm ghi chú.
-- Chọn trả tiền khi nhận hàng hoặc chuyển khoản.
-- Hiển thị mã QR khi chọn chuyển khoản.
+- Chọn trả tiền khi nhận hàng hoặc thanh toán online qua ZaloPay.
+- Khi chọn ZaloPay, chuyển sang cổng thanh toán để quét mã QR bằng ứng dụng ZaloPay, xong quay về trang chi tiết đơn.
+- Trang chi tiết đơn có nút "Thanh toán ngay" và đếm ngược hạn thanh toán; trạng thái tự cập nhật khi tiền về.
 - Kiểm tra lại danh sách sản phẩm và tổng tiền.
 - Tạo đơn và chuyển khách tới trang chi tiết.
 
 **Người sử dụng:** Khách hàng đã đăng nhập.
 
-**Quy tắc:** Hệ thống kiểm tra lại giá và tồn kho; chuyển khoản hiện vẫn cần cửa hàng đối soát để xác nhận.
+**Quy tắc:** Hệ thống kiểm tra lại giá và tồn kho. Đơn ZaloPay tự chuyển Đã thanh toán khi cổng xác nhận; quá hạn thanh toán (mặc định 30 phút) thì tự hủy và hoàn kho. Cổng thanh toán được viết theo dạng provider (`backend/src/payments/`), hiện chỉ bật ZaloPay.
 
 ### Module 6. Theo dõi đơn hàng
 
