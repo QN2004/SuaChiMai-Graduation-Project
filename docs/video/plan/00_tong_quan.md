@@ -99,7 +99,7 @@ Có thể xuất thêm bản rút gọn (≈ 5:00) gồm: Mở đầu, 1, 3, 4, 
 | US04 | Trang chủ (nổi bật, mới, bán chạy); lọc danh mục, thương hiệu, giá; sắp xếp; phân trang 12; tìm kiếm | Phần 1, nhịp 1 và 3–6 |
 | US05 | Chi tiết: giá, độ tuổi, thành phần, đánh giá, sản phẩm liên quan, HSD, nhãn cận date, Ngừng bán online | Phần 1, nhịp 7–9 |
 | US06 | Thêm, sửa, xóa giỏ; không vượt tồn; giỏ lưu trên trình duyệt; thanh toán thì phải đăng nhập | Phần 1, nhịp 10–12 |
-| US07 | Đặt hàng COD hoặc QR; trừ tồn trong một giao dịch; tách dòng giá cận date; lưu giá lúc đặt | Phần 4, nhịp 3–7; Phần 9, nhịp 6 |
+| US07 | Đặt hàng COD hoặc ZaloPay (quét QR ở cổng sandbox, tự xác nhận, quá hạn tự hủy); trừ tồn trong một giao dịch; tách dòng giá cận date; lưu giá lúc đặt | Phần 4, nhịp 3–7; Phần 9, nhịp 6 |
 | US08 | Lọc đơn, xem tiến trình, hủy đơn chờ xác nhận, trả hàng về đúng lô | Phần 5, nhịp 1–2 |
 | US09 | Đánh giá 1–5 sao sau khi nhận hàng; hiện trên trang sản phẩm | Phần 5, nhịp 4–5 |
 | US10 | Gửi liên hệ không cần tài khoản; hỏi Mai (so sánh, ảnh, chính sách, tra đơn, ngoài phạm vi) | Phần 1, nhịp 13; Phần 6; Phần 10, nhịp 4 |

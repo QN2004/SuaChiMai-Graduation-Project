@@ -13,12 +13,14 @@
 | 3 | Tăng số lượng lên 10, bấm "Thêm vào giỏ" | "Số lượng: 10" | (giữ 2/4) | Khách mua mười hộp, | bấm ×3 |
 | 3a | Bấm "+" liên tục tới khi chạm tồn kho | "Không vượt quá tồn kho" | (giữ 2/4) | Số lượng không thể vượt quá hàng còn bán được. | ×3 |
 | 4 | Mở giỏ hàng → hai dòng giá; con trỏ tới khối cảnh báo hồ sơ bé | "8 × 460.000 đ", "2 × 575.000 đ", "Cảnh báo dị ứng ở giỏ" | (giữ 2/4) | hệ thống tự tách: tám hộp giá giảm, hai hộp còn lại giá thường, lấy lô có hạn sử dụng gần nhất trước. Giỏ vẫn nhắc bé Bông dị ứng đạm sữa bò, và chỉ nhắc chứ không chặn đặt hàng. | ×1 |
-| 5 | Bấm "Tiến hành thanh toán"; thông tin nhận hàng điền sẵn từ hồ sơ; cảnh báo bé vẫn hiện | "Điền sẵn từ hồ sơ", "Cảnh báo vẫn hiện khi thanh toán" | 3/4 Thanh toán — COD hoặc chuyển khoản QR | Ở bước thanh toán, thông tin nhận hàng được điền sẵn, và cảnh báo theo hồ sơ bé vẫn nằm trên đơn. | tải ×5 |
-| 6 | Chọn "Chuyển khoản ngân hàng" → mã QR + số tiền; chọn lại COD | "Mã QR kèm số tiền" | (giữ 3/4) | Khách chọn thanh toán khi nhận hàng, hoặc chuyển khoản bằng mã QR có sẵn số tiền. | ×1 |
-| 7 | Bấm "Xác nhận đặt hàng" → trang chi tiết đơn | "Chờ xác nhận", "Mã đơn" | 4/4 Đặt hàng thành công — Tồn kho trừ ngay | Đặt hàng xong, đơn ở trạng thái chờ xác nhận. Việc trừ tồn từng lô và tạo đơn diễn ra trong cùng một giao dịch: thiếu hàng thì hủy toàn bộ, không lô nào bị trừ. Khách chỉ thấy hạn sử dụng, không thấy số lô nội bộ. | tải ×5 |
+| 5 | Bấm "Tiến hành thanh toán"; thông tin nhận hàng điền sẵn từ hồ sơ; cảnh báo bé vẫn hiện | "Điền sẵn từ hồ sơ", "Cảnh báo vẫn hiện khi thanh toán" | 3/4 Thanh toán — COD hoặc ZaloPay quét QR | Ở bước thanh toán, thông tin nhận hàng được điền sẵn, và cảnh báo theo hồ sơ bé vẫn nằm trên đơn. | tải ×5 |
+| 6 | Chọn "Thanh toán qua ZaloPay" (đổi giữa COD và ZaloPay) | "Thanh toán online qua ZaloPay" | (giữ 3/4) | Khách chọn thanh toán khi nhận hàng, hoặc thanh toán online qua ZaloPay. | ×1 |
+| 6a | Bấm "Xác nhận đặt hàng" → cổng ZaloPay → "Mở ứng dụng Zalopay" → mã QR. Người thật quét bằng app ZaloPay Sandbox; đoạn chờ được tua nhanh (×80) | "Quét mã bằng app ZaloPay" | (giữ 3/4) | Bấm đặt hàng, đơn được tạo và khách chuyển sang cổng ZaloPay. Khách quét mã QR bằng ứng dụng ZaloPay để trả tiền. | tua ×80 khi chờ |
+| 7 | Cổng đưa khách về trang chi tiết đơn → trạng thái tiền "Đã thanh toán" | "Đã thanh toán" | 4/4 Đặt hàng thành công — Tự xác nhận khi đã trả tiền | Trả tiền xong, khách quay lại trang đơn hàng. Hệ thống tự ghi nhận đã thanh toán, và tồn kho được trừ đúng từng lô. Quá ba mươi phút chưa trả tiền thì đơn tự hủy, hàng về kho. | tải ×5 |
 
 **Chuyển sang phần sau:** mờ qua trắng.
 
 ## Cần xác nhận khi quay
-- Tên nút chọn phương thức thanh toán và nhãn trên trang chi tiết đơn.
-- Đơn này sẽ được dùng tiếp ở phần 5 (hủy đơn) — không đặt lại dữ liệu giữa phần 4 và 5.
+- Ví ZaloPay Sandbox của người quét phải đủ số dư cho tổng đơn (4.830.000 đ). Ảnh QR được script xuất ra `out/p4/zalopay_qr.png` (kèm cờ `QR_READY`) để người thật quét; QR hết hạn sau khoảng 15 phút và hạn thanh toán của đơn là 30 phút, nên phải quét trong thời gian đó.
+- Đơn của phần 4 là đơn ZaloPay đã trả tiền: khách không tự hủy được (phải liên hệ cửa hàng để hoàn tiền), nên phần 5 không dùng lại đơn này mà tạo sẵn một đơn COD chờ xác nhận để diễn cảnh hủy.
+- Chạy `resetdb.sh` trước khi quay phần 4 (mã giao dịch gửi ZaloPay có thêm phần ngẫu nhiên nên nạp lại DB không còn bị trùng mã).
