@@ -9,7 +9,8 @@ export const dashboard = async (req, res, next) => {
       query('SELECT COUNT(*) total FROM brands'),
       query("SELECT COUNT(*) total FROM users WHERE role='user'"),
       query('SELECT COUNT(*) total FROM orders'),
-      query("SELECT COALESCE(SUM(total_amount),0) total FROM orders WHERE order_status='COMPLETED'"),
+      // Doanh thu đã trừ tiền hoàn cho khách trả hàng tại quầy.
+      query("SELECT (SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE order_status='COMPLETED') - (SELECT COALESCE(SUM(refund_amount),0) FROM pos_returns) AS total"),
       query("SELECT COUNT(*) total FROM orders WHERE order_status='PENDING'"),
       query('SELECT id, name, stock FROM products WHERE stock <= 10 ORDER BY stock ASC LIMIT 8'),
       query('SELECT * FROM orders ORDER BY id DESC LIMIT 8')
@@ -23,8 +24,11 @@ export const dashboard = async (req, res, next) => {
 export const revenueByMonth = async (req, res, next) => {
   try {
     const rows = await query(`
-      SELECT DATE_FORMAT(created_at,'%Y-%m') month, SUM(total_amount) revenue
-      FROM orders WHERE order_status='COMPLETED'
+      SELECT month, SUM(amount) revenue FROM (
+        SELECT DATE_FORMAT(created_at,'%Y-%m') month, total_amount amount FROM orders WHERE order_status='COMPLETED'
+        UNION ALL
+        SELECT DATE_FORMAT(created_at,'%Y-%m'), -refund_amount FROM pos_returns
+      ) t
       GROUP BY month ORDER BY month DESC LIMIT 12
     `);
     ok(res, 'Thành công', rows.reverse());

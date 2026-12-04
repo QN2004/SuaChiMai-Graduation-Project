@@ -24,14 +24,16 @@ const withClassification = (rows, today = todayVN()) =>
 
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) && !Number.isNaN(Date.parse(value));
 
-const validateBatch = (body) => {
+const validateBatch = (body, trackExpiry) => {
   const lot = String(body.lot_number || '').trim();
   const quantity = Number(body.quantity);
   if (!lot || lot.length > 50) return 'Số lô không hợp lệ (tối đa 50 ký tự)';
+  const noDates = !body.manufactured_date && !body.expiry_date;
+  if (!Number.isInteger(quantity) || quantity < 1) return 'Số lượng phải là số nguyên dương';
+  if (noDates && !trackExpiry) return null;
   if (!isDate(body.manufactured_date) || !isDate(body.expiry_date)) return 'Ngày sản xuất hoặc hạn sử dụng không hợp lệ';
   if (body.manufactured_date >= body.expiry_date) return 'Ngày sản xuất phải trước hạn sử dụng';
   if (body.manufactured_date > todayVN()) return 'Ngày sản xuất không được sau hôm nay';
-  if (!Number.isInteger(quantity) || quantity < 1) return 'Số lượng phải là số nguyên dương';
   return null;
 };
 
@@ -55,14 +57,14 @@ export const listBatches = async (req, res, next) => {
 
 export const createBatch = async (req, res, next) => {
   try {
-    const error = validateBatch(req.body);
-    if (error) return fail(res, 422, error);
-    const products = await query('SELECT id FROM products WHERE id=?', [req.body.product_id]);
+    const products = await query('SELECT id, track_expiry FROM products WHERE id=?', [req.body.product_id ?? null]);
     if (!products.length) return fail(res, 404, 'Không tìm thấy sản phẩm');
+    const error = validateBatch(req.body, products[0].track_expiry);
+    if (error) return fail(res, 422, error);
     const quantity = Number(req.body.quantity);
     const result = await query(
       'INSERT INTO product_batches(product_id, lot_number, manufactured_date, expiry_date, quantity, remaining) VALUES(?,?,?,?,?,?)',
-      [req.body.product_id, String(req.body.lot_number).trim(), req.body.manufactured_date, req.body.expiry_date, quantity, quantity]
+      [req.body.product_id, String(req.body.lot_number).trim(), req.body.manufactured_date || null, req.body.expiry_date || null, quantity, quantity]
     );
     await syncProductStock(pool, [Number(req.body.product_id)]);
     ok(res, 'Nhập lô thành công', { id: result.insertId });
@@ -78,12 +80,13 @@ export const updateBatch = async (req, res, next) => {
     const rows = await query(`${batchSelect} WHERE b.id=?`, [req.params.id]);
     if (!rows.length) return fail(res, 404, 'Không tìm thấy lô');
     if (rows[0].used) return fail(res, 400, 'Lô đã có trong đơn hàng, không thể sửa');
-    const error = validateBatch(req.body);
+    const [product] = await query('SELECT track_expiry FROM products WHERE id=?', [rows[0].product_id]);
+    const error = validateBatch(req.body, product.track_expiry);
     if (error) return fail(res, 422, error);
     const quantity = Number(req.body.quantity);
     await query(
       'UPDATE product_batches SET lot_number=?, manufactured_date=?, expiry_date=?, quantity=?, remaining=? WHERE id=?',
-      [String(req.body.lot_number).trim(), req.body.manufactured_date, req.body.expiry_date, quantity, quantity, req.params.id]
+      [String(req.body.lot_number).trim(), req.body.manufactured_date || null, req.body.expiry_date || null, quantity, quantity, req.params.id]
     );
     await syncProductStock(pool, [rows[0].product_id]);
     ok(res, 'Cập nhật lô thành công');

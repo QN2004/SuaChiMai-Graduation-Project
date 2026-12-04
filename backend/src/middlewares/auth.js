@@ -33,6 +33,14 @@ export const optionalAuth = async (req, res, next) => {
   }
 };
 
+// Nhân viên quầy; admin làm được mọi việc của nhân viên.
+export const isStaff = (user) => user?.role === 'staff' || user?.role === 'admin';
+
+export const staffOnly = (req, res, next) => {
+  if (!isStaff(req.user)) return fail(res, 403, 'Bạn không có quyền nhân viên');
+  next();
+};
+
 export const adminOnly = (req, res, next) => {
   if (req.user?.role !== 'admin') return fail(res, 403, 'Bạn không có quyền admin');
   next();

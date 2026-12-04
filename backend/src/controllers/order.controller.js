@@ -1,8 +1,10 @@
 import { pool, query } from '../config/db.js';
 import { fail, ok } from '../utils/response.js';
+import { isStaff } from '../middlewares/auth.js';
 import { buildOrderLines, todayVN } from '../utils/expiry.js';
-import { syncProductStock } from '../services/stock.service.js';
+import { restoreStock, syncProductStock } from '../services/stock.service.js';
 import { paymentExpiresAt } from '../payments/timeout.js';
+import { presence } from '../services/presence.js';
 
 const ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'SHIPPING', 'COMPLETED', 'CANCELLED'];
 const PAYMENT_STATUSES = ['UNPAID', 'PAID'];
@@ -28,21 +30,6 @@ export const ORDER_TRANSITIONS = {
   CANCELLED: []
 };
 
-// Trả hàng về đúng lô đã lấy lúc đặt (order_detail_batches), rồi tính lại tồn bán được.
-export const restoreStock = async (conn, orderId) => {
-  const [allocations] = await conn.execute(
-    `SELECT odb.batch_id, odb.quantity FROM order_detail_batches odb
-     JOIN order_details od ON od.id=odb.order_detail_id
-     WHERE od.order_id=? AND odb.batch_id IS NOT NULL`,
-    [orderId]
-  );
-  for (const item of allocations) {
-    await conn.execute('UPDATE product_batches SET remaining=remaining+? WHERE id=?', [item.quantity, item.batch_id]);
-  }
-  const [details] = await conn.execute('SELECT product_id FROM order_details WHERE order_id=?', [orderId]);
-  await syncProductStock(conn, details.map((item) => item.product_id));
-};
-
 const orderDetailSql = `
   SELECT o.*, JSON_ARRAYAGG(JSON_OBJECT(
     'id', od.id, 'product_id', od.product_id, 'product_name', od.product_name,
@@ -55,9 +42,13 @@ const orderDetailSql = `
 `;
 export const listOrders = async (req, res, next) => {
   try {
-    const { status, q } = req.query;
+    const { status, q, channel } = req.query;
     const where = [];
     const params = [];
+    if (channel === 'WEB' || channel === 'POS') {
+      where.push('o.channel=?');
+      params.push(channel);
+    }
     if (status) {
       where.push('o.order_status=?');
       params.push(status);
@@ -93,8 +84,8 @@ export const myOrders = async (req, res, next) => {
 export const getOrder = async (req, res, next) => {
   try {
     const params = [req.params.id];
-    const ownerClause = req.user.role === 'admin' ? '' : ' AND o.user_id=?';
-    if (req.user.role !== 'admin') params.push(req.user.id);
+    const ownerClause = isStaff(req.user) ? '' : ' AND o.user_id=?';
+    if (!isStaff(req.user)) params.push(req.user.id);
     const rows = await query(`${orderDetailSql} WHERE o.id=?${ownerClause} GROUP BY o.id`, params);
     if (!rows.length) return fail(res, 404, 'Không tìm thấy đơn hàng');
     // Truy vết: mỗi dòng đơn lấy bao nhiêu từ lô nào. Khách chỉ thấy HSD, quản trị thấy cả số lô.
@@ -104,7 +95,7 @@ export const getOrder = async (req, res, next) => {
        WHERE od.order_id=? ORDER BY odb.expiry_date, odb.id`,
       [rows[0].id]
     );
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = isStaff(req.user);
     const order = rows[0];
     const items = (typeof order.items === 'string' ? JSON.parse(order.items) : order.items || []).map((item) => ({
       ...item,
@@ -117,6 +108,11 @@ export const getOrder = async (req, res, next) => {
     next(err);
   }
 };
+const askStore = (name) => `${name} còn ít và quầy đang mất kết nối, vui lòng liên hệ cửa hàng`;
+const mustAskStore = (product) => presence.cautious() && Number(product.stock) <= presence.threshold();
+
+export const storeStatus = (req, res) => ok(res, 'Thành công', { cautious: presence.cautious(), threshold: presence.threshold() });
+
 // Xem trước giá giỏ hàng theo FEFO (không khóa, không trừ tồn). Giá cuối vẫn do createOrder tính.
 export const previewOrder = async (req, res, next) => {
   try {
@@ -126,9 +122,17 @@ export const previewOrder = async (req, res, next) => {
     const problems = [];
     for (const item of items) {
       const qty = Number(item.quantity);
-      const rows = await query('SELECT id, name, price, sale_price, usage_days FROM products WHERE id=? AND status=1', [item.product_id]);
+      const rows = await query('SELECT id, name, price, sale_price, usage_days, sell_online, stock FROM products WHERE id=? AND status=1', [item.product_id]);
       if (!rows.length || !Number.isInteger(qty) || qty < 1) {
         problems.push({ product_id: item.product_id, available: 0, message: 'Sản phẩm không còn bán' });
+        continue;
+      }
+      if (!rows[0].sell_online) {
+        problems.push({ product_id: rows[0].id, available: 0, message: `Sản phẩm ${rows[0].name} chỉ bán tại cửa hàng` });
+        continue;
+      }
+      if (mustAskStore(rows[0])) {
+        problems.push({ product_id: rows[0].id, available: 0, message: askStore(rows[0].name) });
         continue;
       }
       const batches = await query('SELECT * FROM product_batches WHERE product_id=? AND remaining>0 ORDER BY expiry_date, id', [rows[0].id]);
@@ -150,15 +154,21 @@ export const createOrder = async (req, res, next) => {
     const { customer_name, phone, address, note, payment_method = 'COD', items = [] } = req.body;
     if (!items.length) return fail(res, 422, 'Giỏ hàng đang trống');
     if (!PAYMENT_METHODS.includes(payment_method)) return fail(res, 422, 'Phương thức thanh toán không hợp lệ');
+    if (![customer_name, phone, address].every((value) => String(value || '').trim())) {
+      return fail(res, 422, 'Vui lòng nhập họ tên, số điện thoại và địa chỉ nhận hàng');
+    }
     await conn.beginTransaction();
     const orderNumber = `CM${Date.now()}${Math.floor(Math.random() * 1000)}`;
     let total = 0;
     const lines = [];
     const today = todayVN();
-    for (const item of items) {
-      const [products] = await conn.execute('SELECT id, name, price, sale_price, usage_days FROM products WHERE id=? AND status=1 FOR UPDATE', [item.product_id]);
+    // Khóa sản phẩm theo id tăng dần để không deadlock với đơn tại quầy.
+    for (const item of [...items].sort((a, b) => a.product_id - b.product_id)) {
+      const [products] = await conn.execute('SELECT id, name, price, sale_price, usage_days, sell_online, stock FROM products WHERE id=? AND status=1 FOR UPDATE', [item.product_id]);
       if (!products.length) throw new Error('Sản phẩm không tồn tại');
       const product = products[0];
+      if (!product.sell_online) throw new Error(`Sản phẩm ${product.name} chỉ bán tại cửa hàng`);
+      if (mustAskStore(product)) throw new Error(askStore(product.name));
       const qty = Number(item.quantity);
       if (!Number.isInteger(qty) || qty < 1) throw new Error('Số lượng sản phẩm không hợp lệ');
       // Khóa các lô còn hàng; buildOrderLines chỉ lấy lô còn bán được, theo HSD gần nhất trước (FEFO).
@@ -177,8 +187,8 @@ export const createOrder = async (req, res, next) => {
       }
     }
     const [order] = await conn.execute(
-      'INSERT INTO orders(order_number, user_id, customer_name, phone, address, note, total_amount, payment_method, payment_status, order_status) VALUES(?,?,?,?,?,?,?,?,?,?)',
-      [orderNumber, req.user.id, customer_name, phone, address, note || null, total, payment_method, 'UNPAID', 'PENDING']
+      'INSERT INTO orders(order_number, user_id, customer_name, phone, address, note, total_amount, payment_method, payment_status, order_status, needs_review) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+      [orderNumber, req.user.id, customer_name, phone, address, note || null, total, payment_method, 'UNPAID', 'PENDING', presence.cautious() ? 1 : 0]
     );
     for (const line of lines) {
       const [detail] = await conn.execute(
@@ -194,6 +204,7 @@ export const createOrder = async (req, res, next) => {
     }
     await syncProductStock(conn, lines.map((line) => line.product_id));
     await conn.commit();
+    presence.broadcast('web-order', { id: order.insertId, order_number: orderNumber });
     ok(res, 'Đặt hàng thành công', { id: order.insertId, order_number: orderNumber, total_amount: total });
   } catch (err) {
     await conn.rollback();
@@ -222,6 +233,7 @@ export const updateStatus = async (req, res, next) => {
     }
 
     const order = orders[0];
+    if (order.channel === 'POS') throw new Error('Đơn tại quầy không đổi trạng thái ở đây');
     if (order.order_status === 'CANCELLED' && payment_status && payment_status !== order.payment_status) {
       throw new Error('Đơn đã hủy, không thể đổi trạng thái thanh toán');
     }
@@ -239,7 +251,8 @@ export const updateStatus = async (req, res, next) => {
     const fields = [];
     const params = [];
     if (order_status) {
-      fields.push('order_status=?');
+      // Cửa hàng đã xử lý đơn: bỏ dấu chờ kiểm tra hàng thật.
+      fields.push('needs_review=0', 'order_status=?');
       params.push(order_status);
       if (order_status === 'CANCELLED' && order.order_status !== 'CANCELLED') {
         fields.push('cancel_reason=?');
@@ -268,8 +281,8 @@ export const cancelOrder = async (req, res, next) => {
     const [orders] = await conn.execute('SELECT * FROM orders WHERE id=? FOR UPDATE', [req.params.id]);
     if (!orders.length) throw new Error('Không tìm thấy đơn hàng');
     const order = orders[0];
-    if (req.user.role !== 'admin' && order.user_id !== req.user.id) throw new Error('Không có quyền hủy đơn');
-    const isAdmin = req.user.role === 'admin';
+    if (!isStaff(req.user) && order.user_id !== req.user.id) throw new Error('Không có quyền hủy đơn');
+    const isAdmin = isStaff(req.user);
     // Đơn đã trả tiền online: hủy phải kèm hoàn tiền nên chỉ cửa hàng xử lý, khách không tự hủy.
     if (!isAdmin && order.payment_method === 'ONLINE' && order.payment_status === 'PAID') {
       throw new Error('Đơn đã thanh toán online. Vui lòng liên hệ cửa hàng để hủy và hoàn tiền.');
