@@ -32,6 +32,10 @@ export const discountTiers = (nearExpiryPercent) => [
 ];
 
 export const classifyBatch = (batch, usageDays, today = todayVN(), config = EXPIRY_CONFIG) => {
+  // Hàng không theo dõi hạn (bỉm, đồ dùng): lô không có HSD, luôn bán được.
+  if (!batch.expiry_date) {
+    return { remainingDays: null, remainingPercent: null, minDays: 0, suggestedDiscount: null, status: BATCH_STATUS.NORMAL, sellable: true };
+  }
   const lifeDays = toDayNumber(batch.expiry_date) - toDayNumber(batch.manufactured_date);
   const remainingDays = toDayNumber(batch.expiry_date) - toDayNumber(today);
   const remainingPercent = lifeDays > 0 ? Math.round((remainingDays / lifeDays) * 1000) / 10 : 0;
@@ -52,7 +56,7 @@ export const batchPrice = (basePrice, discountPercent) =>
 export const effectiveDiscount = (batch, classification) =>
   classification.status === BATCH_STATUS.NEAR_EXPIRY && batch.discount_percent ? Number(batch.discount_percent) : null;
 
-const byFefo = (a, b) => String(a.expiry_date).localeCompare(String(b.expiry_date)) || a.id - b.id;
+const byFefo = (a, b) => Number(!a.expiry_date) - Number(!b.expiry_date) || String(a.expiry_date).localeCompare(String(b.expiry_date)) || a.id - b.id;
 
 // Lấy qty từ các lô (đã lọc còn bán được) theo HSD gần nhất trước. Không đủ hàng -> null.
 export const allocateFEFO = (batches, qty) => {

@@ -67,3 +67,11 @@ test('giảm giá đã duyệt không áp dụng khi lô không còn cận date;
   const short = buildOrderLines(product, [lot(1, 400, 5), lot(2, 10, 9)], 8, today, config);
   assert.deepEqual([short.lines, short.available], [null, 5]);
 });
+
+test('lô không có HSD luôn bán được và xuất sau cùng', () => {
+  const noDate = { id: 1, manufactured_date: null, expiry_date: null, remaining: 5 };
+  const info = classifyBatch(noDate, 30, today, config);
+  assert.deepEqual([info.status, info.sellable, info.remainingDays], ['NORMAL', true, null]);
+  const parts = allocateFEFO([noDate, lot(2, 500, 3)], 4);
+  assert.deepEqual(parts.map((p) => [p.batch.id, p.quantity]), [[2, 3], [1, 1]]);
+});

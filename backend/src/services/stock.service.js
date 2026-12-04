@@ -8,10 +8,25 @@ export const syncProductStock = async (conn, productIds = null) => {
   await conn.execute(
     `UPDATE products p SET stock = (
        SELECT COALESCE(SUM(b.remaining), 0) FROM product_batches b
-       WHERE b.product_id = p.id AND DATEDIFF(b.expiry_date, ?) >= p.usage_days + ?
+       WHERE b.product_id = p.id AND (b.expiry_date IS NULL OR DATEDIFF(b.expiry_date, ?) >= p.usage_days + ?)
      )${ids ? ` WHERE p.id IN (${ids.map(() => '?').join(',')})` : ''}`,
     [todayVN(), EXPIRY_CONFIG.deliveryDays, ...(ids || [])]
   );
+};
+
+// Trả hàng về đúng lô đã lấy lúc đặt (order_detail_batches), rồi tính lại tồn bán được.
+export const restoreStock = async (conn, orderId) => {
+  const [allocations] = await conn.execute(
+    `SELECT odb.batch_id, odb.quantity FROM order_detail_batches odb
+     JOIN order_details od ON od.id=odb.order_detail_id
+     WHERE od.order_id=? AND odb.batch_id IS NOT NULL`,
+    [orderId]
+  );
+  for (const item of allocations) {
+    await conn.execute('UPDATE product_batches SET remaining=remaining+? WHERE id=?', [item.quantity, item.batch_id]);
+  }
+  const [details] = await conn.execute('SELECT product_id FROM order_details WHERE order_id=?', [orderId]);
+  await syncProductStock(conn, details.map((item) => item.product_id));
 };
 
 // Lô vừa quá hạn tối thiểu theo ngày phải tự rời khỏi tồn bán được: đồng bộ khi khởi động và mỗi giờ.
@@ -35,7 +50,7 @@ export const getBatchesOnSale = async (products) => {
   const ids = products.map((p) => p.id);
   const [rows] = await pool.query(
     `SELECT id, product_id, lot_number, manufactured_date, expiry_date, remaining, discount_percent
-     FROM product_batches WHERE remaining > 0 AND product_id IN (?) ORDER BY expiry_date, id`,
+     FROM product_batches WHERE remaining > 0 AND product_id IN (?) ORDER BY expiry_date IS NULL, expiry_date, id`,
     [ids]
   );
   const today = todayVN();
