@@ -25,7 +25,9 @@ export default function LoginPage() {
       const user = await login(form.email, form.password);
       const from = location.state?.from;
       if (user.role === 'admin') {
-        navigate('/admin', { replace: true });
+        navigate(from?.pathname === '/pos' ? '/pos' : '/admin', { replace: true });
+      } else if (user.role === 'staff') {
+        navigate('/pos', { replace: true });
       } else {
         const target = from?.pathname && !from.pathname.startsWith('/admin') ? from.pathname : '/';
         navigate(target, { replace: true, state: from?.state });

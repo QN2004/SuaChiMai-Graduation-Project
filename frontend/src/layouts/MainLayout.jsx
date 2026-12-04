@@ -62,7 +62,7 @@ export default function MainLayout() {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, []);
 
-  const accountHref = user?.role === 'admin' ? '/admin' : '/profile';
+  const accountHref = user?.role === 'admin' ? '/admin' : user?.role === 'staff' ? '/pos' : '/profile';
 
   return (
     <>
@@ -121,7 +121,7 @@ export default function MainLayout() {
                 <span className="account-avatar">{(user.full_name || 'U').charAt(0).toUpperCase()}</span>
                 <span className="account-meta">
                   <strong>{user.full_name}</strong>
-                  <small>{user.role === 'admin' ? 'Quản trị viên' : 'Tài khoản của bạn'}</small>
+                  <small>{user.role === 'admin' ? 'Quản trị viên' : user.role === 'staff' ? 'Nhân viên' : 'Tài khoản của bạn'}</small>
                 </span>
               </button>
 
@@ -132,7 +132,7 @@ export default function MainLayout() {
                   onClick={() => setAccountOpen(false)}
                 >
                   <FaUserCircle />
-                  {user.role === 'admin' ? 'Vào trang quản trị' : 'Hồ sơ của tôi'}
+                  {user.role === 'admin' ? 'Vào trang quản trị' : user.role === 'staff' ? 'Vào quầy bán' : 'Hồ sơ của tôi'}
                 </Link>
                 <Link
                   role="menuitem"

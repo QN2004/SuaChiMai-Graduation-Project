@@ -24,6 +24,11 @@ import AdminReviewPage from './pages/admin/AdminReviewPage';
 import AdminContactPage from './pages/admin/AdminContactPage';
 import AdminBatchPage from './pages/admin/AdminBatchPage';
 import BabyProfilePage from './pages/BabyProfilePage';
+import PosLayout from './pos/PosLayout';
+import SellPage from './pos/SellPage';
+import PosOrdersHub from './pos/pages/OrdersHub';
+import PosStockPage from './pos/pages/StockPage';
+import PosDayHub from './pos/pages/DayHub';
 
 export default function App() {
   return (
@@ -45,6 +50,14 @@ export default function App() {
           <Route path="/babies" element={<BabyProfilePage />} />
           <Route path="/my-orders" element={<MyOrdersPage />} />
           <Route path="/my-orders/:id" element={<OrderDetailPage />} />
+        </Route>
+      </Route>
+      <Route element={<ProtectedRoute staff />}>
+        <Route path="/pos" element={<PosLayout />}>
+          <Route index element={<SellPage />} />
+          <Route path="orders" element={<PosOrdersHub />} />
+          <Route path="stock" element={<PosStockPage />} />
+          <Route path="day" element={<PosDayHub />} />
         </Route>
       </Route>
       <Route path="/admin/login" element={<LoginPage />} />

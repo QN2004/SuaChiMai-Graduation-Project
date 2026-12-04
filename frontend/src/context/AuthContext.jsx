@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../api/client';
+import { keepSignedIn } from '../utils/session';
 
 const AuthContext = createContext(null);
 
@@ -37,7 +38,7 @@ export const AuthProvider = ({ children }) => {
         setUser(res.data);
         localStorage.setItem('milk_user', JSON.stringify(res.data));
       })
-      .catch(() => logout())
+      .catch((error) => { if (!keepSignedIn(error)) logout(); })
       .finally(() => setLoading(false));
   }, []);
 

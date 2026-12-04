@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   FaBox,
+  FaCashRegister,
   FaCalendarAlt,
   FaChartLine,
   FaComments,
@@ -22,6 +23,7 @@ const navGroups = [
     items: [
       ['Tổng quan', '/admin', <FaChartLine />],
       ['Đơn hàng', '/admin/orders', <FaShoppingCart />],
+      ['Quầy bán hàng', '/pos', <FaCashRegister />],
       ['Sản phẩm', '/admin/products', <FaBox />],
       ['Lô hàng – HSD', '/admin/batches', <FaCalendarAlt />]
     ]
@@ -36,7 +38,7 @@ const navGroups = [
   {
     label: 'Khách hàng',
     items: [
-      ['Khách hàng', '/admin/users', <FaUsers />],
+      ['Tài khoản', '/admin/users', <FaUsers />],
       ['Đánh giá', '/admin/reviews', <FaComments />],
       ['Liên hệ', '/admin/contacts', <FaEnvelopeOpenText />]
     ]
@@ -50,7 +52,7 @@ const pageTitles = {
   '/admin/products': 'Quản lý sản phẩm',
   '/admin/batches': 'Lô hàng – hạn sử dụng',
   '/admin/orders': 'Quản lý đơn hàng',
-  '/admin/users': 'Quản lý khách hàng',
+  '/admin/users': 'Quản lý tài khoản',
   '/admin/reviews': 'Quản lý đánh giá',
   '/admin/contacts': 'Tư vấn khách hàng'
 };
