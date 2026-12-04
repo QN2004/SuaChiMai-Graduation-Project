@@ -1,6 +1,7 @@
 import { pool } from '../config/db.js';
 import { getProvider } from '../payments/index.js';
 import { paymentExpiresAt } from '../payments/timeout.js';
+import { isStaff } from '../middlewares/auth.js';
 
 // Giao dịch chờ còn dùng lại được trong khoảng này; đơn ZaloPay hết hạn sau ~15 phút.
 const REUSE_WINDOW_MS = 10 * 60 * 1000;
@@ -10,7 +11,7 @@ const publicUrl = (value, fallback) => String(value || fallback || '').replace(/
 export const loadPayableOrder = async (orderId, user) => {
   const [rows] = await pool.execute('SELECT * FROM orders WHERE id=?', [orderId]);
   const order = rows[0];
-  if (!order || (user.role !== 'admin' && order.user_id !== user.id)) throw new Error('Không tìm thấy đơn hàng');
+  if (!order || (!isStaff(user) && order.user_id !== user.id)) throw new Error('Không tìm thấy đơn hàng');
   if (order.payment_method !== 'ONLINE') throw new Error('Đơn hàng này không thanh toán online');
   if (order.order_status === 'CANCELLED') throw new Error('Đơn hàng đã hủy');
   if (order.payment_status === 'PAID') throw new Error('Đơn hàng đã được thanh toán');

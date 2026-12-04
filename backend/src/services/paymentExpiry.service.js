@@ -1,5 +1,5 @@
 import { pool } from '../config/db.js';
-import { restoreStock } from '../controllers/order.controller.js';
+import { restoreStock } from './stock.service.js';
 import { isAwaitingOnlinePayment, paymentTimeoutMs } from '../payments/timeout.js';
 import { refreshOrderPayment } from './payment.service.js';
 

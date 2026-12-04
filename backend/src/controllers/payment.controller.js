@@ -2,6 +2,7 @@ import { pool } from '../config/db.js';
 import { getProvider, listProviders } from '../payments/index.js';
 import { createPayment, loadPayableOrder, refreshOrderPayment, settlePayment } from '../services/payment.service.js';
 import { fail, ok } from '../utils/response.js';
+import { isStaff } from '../middlewares/auth.js';
 
 export const providers = (req, res) => ok(res, 'Thành công', listProviders());
 
@@ -23,7 +24,7 @@ export const orderPaymentStatus = async (req, res) => {
   try {
     const [rows] = await pool.execute('SELECT * FROM orders WHERE id=?', [req.params.orderId]);
     const order = rows[0];
-    if (!order || (req.user.role !== 'admin' && order.user_id !== req.user.id)) return fail(res, 404, 'Không tìm thấy đơn hàng');
+    if (!order || (!isStaff(req.user) && order.user_id !== req.user.id)) return fail(res, 404, 'Không tìm thấy đơn hàng');
     ok(res, 'Thành công', await refreshOrderPayment(order));
   } catch (err) {
     fail(res, 400, err.message);
