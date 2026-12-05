@@ -459,3 +459,13 @@
 .batch-form > div { display: flex; flex-direction: column; gap: 6px; }
 .batch-form .form-actions .ant-btn { height: 46px; }
 .panel-toolbar select { width: auto; min-width: 240px; max-width: 340px; }
+
+/* Đơn vị bán và mã vạch trong form sản phẩm */
+.unit-editor { display: grid; gap: 8px; }
+.unit-row { display: grid; grid-template-columns: minmax(0, 1.2fr) 90px minmax(0, 1.6fr) minmax(0, 1fr) 40px; gap: 8px; align-items: center; }
+.unit-head { font-size: 13px; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .unit-head { display: none; }
+  .unit-row { grid-template-columns: 1fr 1fr; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+}

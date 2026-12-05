@@ -11,11 +11,14 @@ import { formatDate, offlineInfo, stockLabel } from '../utils/expiry';
 import { useBabyCheck } from '../hooks/useBabyCheck';
 import BabyWarnings from '../components/BabyWarnings';
 import { Stars } from '../components/OrderReviews';
+import VariantPicker from '../components/VariantPicker';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const [storeStatus, setStoreStatus] = useState(null);
+  useEffect(() => { api.get('/orders/store-status').then((res) => setStoreStatus(res.data)).catch(() => {}); }, []);
   const [qty, setQty] = useState(1);
   const [activeImg, setActiveImg] = useState(null);
   const [tab, setTab] = useState('description');
@@ -54,6 +57,8 @@ export default function ProductDetailPage() {
     : 0;
   const intro = product.short_description || product.description || 'Sản phẩm chính hãng, được chọn lọc phù hợp cho nhu cầu dinh dưỡng hằng ngày.';
   const stock = Math.max(0, Number(product.stock) || 0);
+  // Quầy đang mất kết nối: hàng còn ít phải hỏi cửa hàng trước.
+  const askStore = Boolean(storeStatus?.cautious) && stock > 0 && stock <= storeStatus.threshold;
   const outOfStock = stock <= 0;
   // Lô bán theo FEFO: lô đầu tiên là lô khách sẽ nhận trước.
   const batchesOnSale = product.batches_on_sale || [];
@@ -139,9 +144,16 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
+            <VariantPicker variants={product.variants} currentId={product.id} label={product.diaper_size ? 'Chọn size' : 'Chọn quy cách'} />
+
             <div className="detail-action-panel">
               <div className="buy-row">
-                {outOfStock ? (
+                {askStore ? (
+                  <div className="sold-out-banner is-offline">
+                    <strong>Liên hệ cửa hàng</strong>
+                    <span>Sản phẩm còn ít và quầy đang mất kết nối. Gọi cửa hàng để giữ hàng trước khi đặt.</span>
+                  </div>
+                ) : outOfStock ? (
                   <div className={`sold-out-banner${product.offline_reason ? ' is-offline' : ''}`}>
                     <strong>{product.offline_reason ? 'Sản phẩm tạm ngừng bán online' : 'Hiện sản phẩm đang hết hàng'}</strong>
                     <span>{offlineInfo[product.offline_reason]?.note || 'Liên hệ cửa hàng để được tư vấn sản phẩm thay thế phù hợp.'}</span>

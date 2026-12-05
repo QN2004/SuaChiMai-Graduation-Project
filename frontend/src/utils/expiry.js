@@ -1,4 +1,5 @@
 export const formatDate = (value) => (value ? String(value).slice(0, 10).split('-').reverse().join('/') : '');
+export const formatExpiry = (value) => formatDate(value) || 'Không có HSD';
 
 export const batchStatus = {
   NORMAL: { label: 'Bình thường', tone: 'ok' },

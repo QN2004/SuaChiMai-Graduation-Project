@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FaExclamationTriangle } from 'react-icons/fa';
 
-const tagText = { AGE: 'Độ tuổi', CMPA: 'Đạm sữa bò', LACTOSE: 'Lactose' };
+const tagText = { AGE: 'Độ tuổi', CMPA: 'Đạm sữa bò', LACTOSE: 'Lactose', SIZE: 'Size bỉm' };
 
 // Hộp cảnh báo an toàn theo hồ sơ bé; không chặn mua, chỉ nhắc phụ huynh.
 export default function BabyWarnings({ baby, warnings, compact = false }) {

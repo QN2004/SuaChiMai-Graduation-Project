@@ -334,6 +334,34 @@ export default function BabyProfilePage() {
               </div>
             )}
 
+            {advice?.baby.diaper_size && advice.diapers && (
+              <section className="panel care-product-preview">
+                <div className="care-product-preview-head">
+                  <div><span>Bỉm đúng size</span><h3>Size {advice.baby.diaper_size.label} cho bé {advice.baby.name}</h3></div>
+                  <Link to={`/products${advice.diapers[0] ? `?category=${advice.diapers[0].category_id}` : ''}`}>Xem tất cả bỉm <FaChevronRight /></Link>
+                </div>
+                {advice.diapers.length ? (
+                  <div className="care-preview-grid">
+                    {advice.diapers.map((product) => (
+                      <Link className="care-preview-card" to={`/products/${product.slug}`} key={product.id}>
+                        <img src={imageUrl(product.image)} alt="" loading="lazy" />
+                        <span>
+                          <small>{product.brand_name || 'Sữa Chi Mai'}</small>
+                          <strong>{product.name}</strong>
+                          <em>{money(product.sale_price || product.price)}</em>
+                        </span>
+                        <FaChevronRight />
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="care-preview-empty">
+                    Hiện chưa còn bỉm size {advice.baby.diaper_size.size}. <Link to="/contact">Liên hệ cửa hàng</Link>
+                  </div>
+                )}
+              </section>
+            )}
+
             {replenish.length > 0 && (
               <div>
                 <div className="block-head">

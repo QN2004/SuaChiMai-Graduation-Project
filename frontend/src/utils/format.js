@@ -19,7 +19,9 @@ export const statusText = {
 export const paymentText = {
   COD: 'Thanh toán khi nhận hàng',
   BANK_TRANSFER: 'Chuyển khoản ngân hàng',
-  ONLINE: 'Thanh toán online'
+  ONLINE: 'Thanh toán online',
+  CASH: 'Tiền mặt',
+  QR_TRANSFER: 'ZaloPay tại quầy'
 };
 
 export const paymentStatusText = {

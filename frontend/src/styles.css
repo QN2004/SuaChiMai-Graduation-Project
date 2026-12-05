@@ -456,10 +456,10 @@ table button {
 .badge-soft, .status { display: inline-flex; border-radius: 999px; padding: 7px 11px; background: #e8f7f8; color: var(--primary-dark); font-weight: 800; }
 .product-body {
   padding: 14px 14px 16px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   flex: 1;
-  align-content: start;
 }
 .product-brand {
   color: var(--muted);
@@ -479,7 +479,8 @@ table button {
   overflow: hidden;
 }
 .product-name:hover { color: var(--primary); }
-.product-meta-row { min-height: 20px; }
+/* Đánh giá, giá và nút mua luôn bám đáy để các thẻ cùng hàng thẳng nhau dù có hay không hàng chọn size. */
+.product-meta-row { min-height: 20px; margin-top: auto; }
 .rating { color: #f7a923; display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; }
 .rating > span { color: var(--ink); }
 .rating em { color: var(--muted); font-style: normal; font-weight: 600; }
@@ -497,7 +498,6 @@ table button {
 .price-row del { font-size: 13px; }
 del { color: var(--muted); }
 .product-cart-btn {
-  margin-top: auto;
   min-height: 42px;
   border-radius: 999px;
   font-weight: 800;
@@ -4847,7 +4847,8 @@ del { color: var(--muted); }
   font-weight: 700;
 }
 
-@media (max-width: 1280px) {
+/* Sáu thẻ một hàng chỉ đủ chỗ cho số doanh thu trên màn hình rộng. */
+@media (max-width: 1799px) {
   .stat-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -10089,3 +10090,25 @@ del { color: var(--muted); }
   min-height: 0;
   max-height: 100%;
 }
+
+/* Chọn size / quy cách của một dòng sản phẩm */
+.variant-picker { margin: 0 0 14px; }
+.variant-label { font-weight: 700; margin-bottom: 8px; }
+.variant-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.variant-chip { cursor: pointer; font: inherit; display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: inherit; text-decoration: none; }
+.variant-chip small { color: #6b7c86; font-size: 12px; }
+.variant-chip:hover { border-color: #d6336c; }
+.variant-chip.is-active { border-color: #d6336c; background: #fdf0f5; box-shadow: 0 0 0 1px #d6336c; }
+.variant-chip.is-out { opacity: .55; border-style: dashed; }
+.variant-picker.is-compact { margin: 6px 0; }
+.variant-picker.is-compact .variant-options { gap: 6px; }
+.variant-picker.is-compact .variant-chip { min-width: 38px; padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+
+/* Quản trị: bảng size của một sản phẩm */
+.size-editor { display: grid; gap: 12px; }
+.size-card { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 12px 14px 14px; border: 1px solid #e5e7eb; border-radius: 12px; min-width: 0; }
+.size-card legend { padding: 0 6px; font-weight: 700; }
+.size-card-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.size-card-foot img { width: 44px; height: 44px; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 8px; }
+.size-card .unit-editor { grid-column: 1 / -1; }
+@media (max-width: 900px) { .size-card { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

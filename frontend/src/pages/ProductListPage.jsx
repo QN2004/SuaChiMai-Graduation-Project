@@ -12,6 +12,7 @@ const emptyFilters = {
   sort: 'latest',
   minPrice: '',
   maxPrice: '',
+  onSale: '',
   page: 1
 };
 
@@ -22,6 +23,7 @@ const readFilters = (params) => ({
   sort: params.get('sort') || 'latest',
   minPrice: params.get('minPrice') || '',
   maxPrice: params.get('maxPrice') || '',
+  onSale: params.get('onSale') === '1' ? '1' : '',
   page: Number(params.get('page')) || 1
 });
 
@@ -126,11 +128,12 @@ export default function ProductListPage() {
   ), [meta.categories, selectedCategoryIds]);
   const selectedBrand = meta.brands.find((item) => String(item.id) === String(filters.brand));
   const hasActiveFilters = Boolean(
-    filters.q || filters.category || filters.brand || filters.minPrice || filters.maxPrice || (filters.sort && filters.sort !== 'latest')
+    filters.q || filters.category || filters.brand || filters.minPrice || filters.maxPrice || filters.onSale || (filters.sort && filters.sort !== 'latest')
   );
 
   const activeChips = useMemo(() => {
     const chips = [];
+    if (filters.onSale) chips.push({ key: 'onSale', label: 'Đang giảm giá' });
     if (filters.q) chips.push({ key: 'q', label: `“${filters.q}”` });
     selectedCategories.forEach((category) => chips.push({
       key: `category:${category.id}`,
@@ -162,7 +165,7 @@ export default function ProductListPage() {
     else update(key, '');
   };
 
-  const title = selectedCategories.length === 1 ? selectedCategories[0].name : 'Tất cả sản phẩm';
+  const title = selectedCategories.length === 1 ? selectedCategories[0].name : filters.onSale ? 'Sản phẩm đang giảm giá' : 'Tất cả sản phẩm';
   const subtitle = selectedCategories.length > 1
     ? `Đang hiển thị sản phẩm thuộc ${selectedCategories.length} danh mục đã chọn.`
     : selectedCategories.length === 1
@@ -187,11 +190,19 @@ export default function ProductListPage() {
         <div className="shop-category-pills" role="group" aria-label="Lọc theo một hoặc nhiều danh mục">
           <button
             type="button"
-            className={`shop-pill${selectedCategoryIds.length === 0 ? ' active' : ''}`}
-            aria-pressed={selectedCategoryIds.length === 0}
-            onClick={() => update('category', '')}
+            className={`shop-pill${selectedCategoryIds.length === 0 && !filters.onSale ? ' active' : ''}`}
+            aria-pressed={selectedCategoryIds.length === 0 && !filters.onSale}
+            onClick={() => setFilters((current) => ({ ...current, category: '', onSale: '', page: 1 }))}
           >
             Tất cả
+          </button>
+          <button
+            type="button"
+            className={`shop-pill${filters.onSale ? ' active' : ''}`}
+            aria-pressed={Boolean(filters.onSale)}
+            onClick={() => update('onSale', filters.onSale ? '' : '1')}
+          >
+            Đang giảm giá
           </button>
           {meta.categories.map((category) => (
             <button
@@ -322,7 +333,7 @@ export default function ProductListPage() {
           ) : (
             <div className="empty-state shop-empty">
               <h3>Không tìm thấy sản phẩm</h3>
-              <p>Thử đổi từ khóa, danh mục hoặc khoảng giá.</p>
+              <p>{filters.onSale ? 'Chưa có sản phẩm giảm giá khớp bộ lọc.' : 'Thử đổi từ khóa, danh mục hoặc khoảng giá.'}</p>
               <button type="button" className="btn primary" onClick={clearFilters}>Xóa bộ lọc</button>
             </div>
           )}
