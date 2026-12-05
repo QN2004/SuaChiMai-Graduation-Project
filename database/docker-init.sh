@@ -33,8 +33,20 @@ exists="$(
      WHERE table_schema='${DB}' AND table_name='products';" 2>/dev/null || echo 0
 )"
 
+has_column() {
+  mysql_cmd -N -e     "SELECT COUNT(*) FROM information_schema.columns
+     WHERE table_schema='${DB}' AND table_name='products' AND column_name='$1';"
+}
+
 if [ "${exists}" = "1" ]; then
   echo "[db-init] Database '${DB}' already imported — skip."
+  # Bổ sung danh mục Bỉm - Tã cho database tạo từ trước (chỉ thêm, chạy một lần).
+  # Cần cấu trúc bán tại quầy (cột track_expiry) đã có.
+  if [ "$(has_column track_expiry)" = "1" ] && [ "$(has_column diaper_size)" = "0" ]; then
+    echo "[db-init] Adding diaper catalogue..."
+    mysql_cmd "${DB}" < "${SQL_DIR}/migrations/2026-12-05-diapers.sql"
+    echo "[db-init] Diaper catalogue added."
+  fi
   exit 0
 fi
 
