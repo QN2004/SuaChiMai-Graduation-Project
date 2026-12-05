@@ -122,7 +122,7 @@ export default function AdminDashboardPage() {
           </div>
           {dashboard.latestOrders.length ? dashboard.latestOrders.map((order) => (
             <p key={order.id}>
-              <span>#{order.id} - {order.customer_name}</span>
+              <span>#{order.id} - {order.customer_name || 'Khách lẻ'}</span>
               <b>{statusText[order.order_status] || order.order_status}</b>
             </p>
           )) : (

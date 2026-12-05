@@ -5,7 +5,7 @@ import { FaEdit, FaTags } from 'react-icons/fa';
 import api from '../../api/client';
 import { useUiFeedback } from '../../context/UiFeedbackContext';
 import { money } from '../../utils/format';
-import { batchStatus, formatDate } from '../../utils/expiry';
+import { batchStatus, formatDate, formatExpiry } from '../../utils/expiry';
 
 const emptyForm = { product_id: '', lot_number: '', manufactured_date: '', expiry_date: '', quantity: '' };
 
@@ -76,12 +76,15 @@ export default function AdminBatchPage() {
     setForm({
       product_id: batch.product_id,
       lot_number: batch.lot_number,
-      manufactured_date: batch.manufactured_date,
-      expiry_date: batch.expiry_date,
+      manufactured_date: batch.manufactured_date || '',
+      expiry_date: batch.expiry_date || '',
       quantity: batch.quantity
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Hàng không theo dõi hạn (bỉm, đồ dùng) được nhập lô không cần NSX / HSD.
+  const needsDates = Number(products.find((p) => String(p.id) === String(form.product_id))?.track_expiry ?? 1) === 1;
 
   const openDiscount = (batch) => {
     setDiscountRow(batch.id);
@@ -142,12 +145,12 @@ export default function AdminBatchPage() {
           <input required maxLength={50} placeholder="L240915" value={form.lot_number} onChange={(e) => setForm({ ...form, lot_number: e.target.value })} />
         </div>
         <div>
-          <label>Ngày sản xuất</label>
-          <input type="date" required value={form.manufactured_date} onChange={(e) => setForm({ ...form, manufactured_date: e.target.value })} />
+          <label>Ngày sản xuất{needsDates ? '' : ' (không bắt buộc)'}</label>
+          <input type="date" required={needsDates} value={form.manufactured_date} onChange={(e) => setForm({ ...form, manufactured_date: e.target.value })} />
         </div>
         <div>
-          <label>Hạn sử dụng</label>
-          <input type="date" required value={form.expiry_date} onChange={(e) => setForm({ ...form, expiry_date: e.target.value })} />
+          <label>Hạn sử dụng{needsDates ? '' : ' (không bắt buộc)'}</label>
+          <input type="date" required={needsDates} value={form.expiry_date} onChange={(e) => setForm({ ...form, expiry_date: e.target.value })} />
         </div>
         <div>
           <label>Số lượng</label>
@@ -184,21 +187,23 @@ export default function AdminBatchPage() {
           <tbody>
             {batches.length ? batches.map((batch) => {
               const status = batchStatus[batch.status];
-              const pct = Math.max(0, Math.min(100, batch.remainingPercent));
+              const pct = batch.remainingPercent === null ? null : Math.max(0, Math.min(100, batch.remainingPercent));
               return (
                 <tr key={batch.id}>
                   <td><strong>{batch.product_name}</strong><span className="sub">Dùng hết ~{batch.usage_days} ngày</span></td>
                   <td>{batch.lot_number}</td>
                   <td>
-                    {formatDate(batch.manufactured_date)} → <strong>{formatDate(batch.expiry_date)}</strong>
-                    <span className="sub">{batch.remainingDays >= 0 ? `còn ${batch.remainingDays} ngày` : `quá hạn ${-batch.remainingDays} ngày`}</span>
+                    {batch.expiry_date ? <>{formatDate(batch.manufactured_date)} → <strong>{formatDate(batch.expiry_date)}</strong></> : formatExpiry(batch.expiry_date)}
+                    {batch.expiry_date && <span className="sub">{batch.remainingDays >= 0 ? `còn ${batch.remainingDays} ngày` : `quá hạn ${-batch.remainingDays} ngày`}</span>}
                   </td>
                   <td><strong>{batch.remaining}</strong> / {batch.quantity}</td>
                   <td>
-                    <div className="life-bar">
-                      <div className="life-bar-track"><div className={`life-bar-fill ${status.tone}`} style={{ width: `${pct}%` }} /></div>
-                      <small>{pct}%</small>
-                    </div>
+                    {pct === null ? <span className="sub">—</span> : (
+                      <div className="life-bar">
+                        <div className="life-bar-track"><div className={`life-bar-fill ${status.tone}`} style={{ width: `${pct}%` }} /></div>
+                        <small>{pct}%</small>
+                      </div>
+                    )}
                   </td>
                   <td><span className={`tone-chip ${status.tone}`}>{status.label}</span></td>
                   <td>

@@ -4,7 +4,7 @@ import { useFetch } from '../../hooks/useFetch';
 import { useUiFeedback } from '../../context/UiFeedbackContext';
 import { money, paymentText, statusText } from '../../utils/format';
 import { cancelReasonText, orderStatusLabel } from '../../utils/baby';
-import { formatDate } from '../../utils/expiry';
+import { formatExpiry } from '../../utils/expiry';
 
 const orderStatuses = ['PENDING', 'CONFIRMED', 'SHIPPING', 'COMPLETED', 'CANCELLED'];
 // Khớp ORDER_TRANSITIONS ở backend: chỉ cho chọn trạng thái hiện tại và các bước kế tiếp hợp lệ.
@@ -87,13 +87,16 @@ export default function AdminOrderPage() {
               <Fragment key={order.id}>
               <tr>
                 <td>#{order.id}</td>
-                <td><strong>{order.customer_name}</strong><span className="muted block">{order.phone}</span></td>
+                <td>
+                  <strong>{order.customer_name || 'Khách lẻ'}</strong><span className="muted block">{order.phone}</span>
+                  {order.channel === 'POS' && <span className="muted block">Tại quầy · {order.receipt_code}{order.needs_review ? ' · cần kiểm tra' : ''}</span>}
+                </td>
                 <td>{money(order.total_amount)}</td>
                 <td><span className="status-chip muted">{paymentText[order.payment_method] || order.payment_method}</span></td>
                 <td className="order-control-cell">
                   <select
                     value={order.payment_status || 'UNPAID'}
-                    disabled={order.order_status === 'CANCELLED'}
+                    disabled={order.order_status === 'CANCELLED' || order.channel === 'POS'}
                     title={order.order_status === 'CANCELLED' ? 'Đơn đã hủy, không đổi được trạng thái thanh toán' : undefined}
                     onChange={(event) => update(order.id, { payment_status: event.target.value })}
                   >
@@ -136,7 +139,7 @@ export default function AdminOrderPage() {
                               <td>{money(item.total_price)}</td>
                               <td>
                                 {item.batches.length ? item.batches.map((b) => (
-                                  <span className="lot-tag" key={b.lot_number}><strong>{b.lot_number}</strong> HSD {formatDate(b.expiry_date)} × {b.quantity}</span>
+                                  <span className="lot-tag" key={b.lot_number}><strong>{b.lot_number}</strong> HSD {formatExpiry(b.expiry_date)} × {b.quantity}</span>
                                 )) : <span className="sub">Không có dữ liệu lô</span>}
                               </td>
                             </tr>
