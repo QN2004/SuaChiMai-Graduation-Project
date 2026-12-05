@@ -1,5 +1,6 @@
 // Tư vấn theo hồ sơ bé: tháng tuổi, size bỉm, giai đoạn sữa, cảnh báo an toàn, gợi ý, nhắc mua lại.
 // Các hàm thuần (không đọc CSDL) để kiểm thử được.
+import { collapseVariants } from './variants.js';
 
 export const CONDITIONS = {
   CMPA: 'Dị ứng đạm sữa bò',
@@ -208,7 +209,26 @@ export const describeBaby = (baby, today) => {
 };
 
 // Cảnh báo khi mua sản phẩm cho bé. danger = không nên dùng; warn = cần cân nhắc.
+const formatKg = (value) => String(Number(value)).replace('.', ',');
+const hasValue = (value) => value !== null && value !== undefined && value !== '';
+
+// Bỉm: cân nặng của bé có nằm trong dải khuyến nghị trên bao bì không.
+const diaperFit = (product, weight) => ({
+  below: hasValue(product.fit_min_kg) && weight < Number(product.fit_min_kg),
+  above: hasValue(product.fit_max_kg) && weight > Number(product.fit_max_kg)
+});
+
 export const checkProductForBaby = (product, baby) => {
+  if (product.diaper_size) {
+    const weight = Number(baby.weight_kg);
+    if (!weight) return [];
+    const { below, above } = diaperFit(product, weight);
+    if (!below && !above) return [];
+    const range = hasValue(product.fit_min_kg) && hasValue(product.fit_max_kg)
+      ? `${formatKg(product.fit_min_kg)}–${formatKg(product.fit_max_kg)} kg`
+      : below ? `từ ${formatKg(product.fit_min_kg)} kg` : `đến ${formatKg(product.fit_max_kg)} kg`;
+    return [{ type: 'SIZE', level: 'warn', message: `Bỉm size ${product.diaper_size} dành cho bé ${range}, bé ${baby.name} nặng ${formatKg(weight)} kg; nên chọn size ${baby.diaper_size.size}.` }];
+  }
   if (product.audience && product.audience !== 'CHILD') return [];
   const warnings = [];
   const months = baby.age_months;
@@ -236,7 +256,7 @@ const CONDITION_HINTS = {
 
 // Gợi ý: đúng giai đoạn tuổi, còn hàng, không có cảnh báo; ưu tiên sản phẩm hợp cơ địa.
 export const recommendForBaby = (products, baby, limit = 8) =>
-  products
+  collapseVariants(products
     .filter((p) => (p.audience || 'CHILD') === 'CHILD' && Number(p.stock) > 0)
     // Trang hồ sơ cam kết gợi ý theo đúng số/giai đoạn, không chỉ là khoảng tuổi có giao nhau.
     // Ví dụ bé 9 tháng ở giai đoạn Số 2 (6–12 tháng) không nhận sữa Số 1 hoặc dòng 0–12 tháng.
@@ -256,8 +276,20 @@ export const recommendForBaby = (products, baby, limit = 8) =>
       }
       return { ...p, match_score: score, match_reasons: reasons };
     })
-    .sort((a, b) => b.match_score - a.match_score || b.id - a.id)
+    .sort((a, b) => b.match_score - a.match_score || b.id - a.id))
     .slice(0, limit);
+
+// Gợi ý bỉm theo Bảng quy đổi cân nặng: đúng size, hợp dải cân của hãng, còn hàng.
+export const recommendDiapers = (products, baby, limit = 8) => {
+  if (!baby.diaper_size) return [];
+  const weight = Number(baby.weight_kg);
+  return products
+    .filter((p) => p.diaper_size === baby.diaper_size.size && Number(p.stock) > 0)
+    .filter((p) => checkProductForBaby(p, baby).length === 0)
+    .map((p) => ({ ...p, match_reasons: [`size ${p.diaper_size} cho bé ${formatKg(weight)} kg`] }))
+    .sort((a, b) => b.id - a.id)
+    .slice(0, limit);
+};
 
 // Nhắc mua lại: ngày hết = ngày đơn hoàn thành + usage_days × số lượng.
 // Chỉ xét lần mua gần nhất; bỏ qua nếu đơn gần nhất chưa hoàn thành (đang giao) hoặc đã hết quá lâu.

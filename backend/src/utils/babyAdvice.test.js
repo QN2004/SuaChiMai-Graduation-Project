@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ageInMonths, buildCareJourney, checkProductForBaby, describeBaby, diaperSize, formulaStage, recommendForBaby, replenishmentDue } from './babyAdvice.js';
+import { ageInMonths, buildCareJourney, checkProductForBaby, describeBaby, diaperSize, formulaStage, recommendDiapers, recommendForBaby, replenishmentDue } from './babyAdvice.js';
 
 const today = '2026-11-12';
 const baby = (birth, conditions = '', weight = 6) => describeBaby({ name: 'Bông', birth_date: birth, weight_kg: weight, conditions }, today);
@@ -110,4 +110,35 @@ test('nhắc mua lại: lon 800g (14 ngày) hoàn thành 12 ngày trước còn 
   assert.equal(replenishmentDue([{ product_id: 9, ordered_at: '2026-10-29', order_status: 'COMPLETED', completed_at: '2026-11-02', usage_days: 2, quantity: 1 }], today).length, 0);
   // mua 2 lon thì dùng gấp đôi thời gian
   assert.equal(replenishmentDue([{ ...purchases[0], quantity: 2 }], today).length, 0);
+});
+
+const diaper = (id, size, min, max, extra = {}) => ({ id, name: `Bỉm ${id}`, audience: 'OTHER', diaper_size: size, fit_min_kg: min, fit_max_kg: max, stock: 10, ...extra });
+
+test('gợi ý bỉm: đúng size theo cân nặng, hợp dải cân của hãng, còn hàng', () => {
+  const list = recommendDiapers([
+    diaper(1, 'S', 4, 8),
+    diaper(2, 'M', 6, 11),
+    diaper(3, 'S', 4, 8, { stock: 0 }),
+    diaper(4, 'S', '3.0', '6.0'),
+    diaper(5, 'S', null, null),
+    formula(6, 0, 6)
+  ], baby('2026-08-12', 'CMPA', 6.2));
+  assert.deepEqual(list.map((p) => p.id).sort(), [1, 5]);
+  assert.ok(list[0].match_reasons[0].includes('size S'));
+  assert.deepEqual(recommendDiapers([diaper(1, 'S', 4, 8)], baby('2026-08-12', '', null)), []);
+});
+
+test('bỉm lệch cân nặng của bé: nhắc chọn size khác; vừa cân thì không nhắc', () => {
+  const b = baby('2026-08-12', 'CMPA', 6.2);
+  const warnings = checkProductForBaby(diaper(1, 'L', '9.0', '14.0'), b);
+  assert.deepEqual([warnings[0].type, warnings[0].level], ['SIZE', 'warn']);
+  assert.match(warnings[0].message, /9–14 kg, bé Bông nặng 6,2 kg.*size S/);
+  assert.equal(checkProductForBaby(diaper(2, 'M', 6, 11), b).length, 0);
+  assert.equal(checkProductForBaby(diaper(3, 'L', 9, 14), baby('2026-08-12', '', null)).length, 0);
+});
+
+test('gợi ý sữa không lặp hai cỡ của cùng một dòng', () => {
+  const b = baby('2026-08-12');
+  const rows = [formula(1, 0, 6, { variant_group: 'Sữa A' }), formula(2, 0, 6, { variant_group: 'Sữa A' }), formula(3, 0, 6)];
+  assert.deepEqual(recommendForBaby(rows, b).map((p) => p.id), [3, 2]);
 });

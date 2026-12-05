@@ -5,6 +5,7 @@ import {
   getProductIdsFromAnswer,
   isBabyRecommendationRequest,
   isComparisonRequest,
+  isDiaperRequest,
   isProductRequest,
   normalizeChatText,
   selectOrdersByIds,
@@ -15,11 +16,12 @@ import { getSuggestedQuestions, sendChatMessage } from '../services/dify.service
 import { getMyOrders } from '../services/order.service.js';
 import { attachExpiryInfo } from '../services/stock.service.js';
 import { getDefaultBaby } from './baby.controller.js';
-import { checkProductForBaby, recommendForBaby } from '../utils/babyAdvice.js';
+import { checkProductForBaby, recommendDiapers, recommendForBaby } from '../utils/babyAdvice.js';
 
 const babyProductCols = `p.id, p.name, p.slug, p.image, p.price, p.sale_price, p.stock, p.usage_days,
   p.age_range, p.benefits, p.short_description, p.audience, p.stage_min_months, p.stage_max_months,
-  p.cmpa_safe, p.lactose_free, p.net_weight_g, b.name AS brand_name`;
+  p.cmpa_safe, p.lactose_free, p.net_weight_g,
+  p.diaper_size, p.fit_min_kg, p.fit_max_kg, p.variant_group, p.variant_label, b.name AS brand_name`;
 
 // Tóm tắt hồ sơ bé gửi cho trợ lý (không có thông tin định danh của phụ huynh).
 const babySummary = (baby) => {
@@ -34,7 +36,7 @@ const babySummary = (baby) => {
 const getBabyRecommendationContent = async (baby) => {
   const products = await dbQuery(`SELECT ${babyProductCols}
     FROM products p LEFT JOIN brands b ON b.id=p.brand_id
-    WHERE p.status=1 AND p.audience='CHILD'`);
+    WHERE p.status=1 AND p.sell_online=1 AND p.audience='CHILD'`);
   const items = await attachExpiryInfo(recommendForBaby(products, baby, 6));
   const conditionText = baby.condition_labels.length
     ? ` và phù hợp cơ địa ${baby.condition_labels.join(', ').toLowerCase()}`
@@ -42,6 +44,21 @@ const getBabyRecommendationContent = async (baby) => {
   const answer = items.length
     ? `Dựa trên hồ sơ bé ${baby.name} (${baby.age_text}), Mai đã lọc được ${items.length} sản phẩm đúng giai đoạn ${baby.formula_stage.label}${conditionText}. Danh sách bên dưới lấy trực tiếp từ sản phẩm đang có tại cửa hàng; ba mẹ có thể mở từng sản phẩm để xem thành phần, hạn sử dụng và giá.`
     : `Dựa trên hồ sơ bé ${baby.name} (${baby.age_text}), cửa hàng hiện chưa có sản phẩm đúng giai đoạn ${baby.formula_stage.label}${conditionText}. Ba mẹ không nên tự chọn sản phẩm khác giai đoạn; hãy liên hệ cửa hàng hoặc bác sĩ để được tư vấn thêm.`;
+  return { answer, items };
+};
+
+const getDiaperContent = async (baby) => {
+  if (!baby.diaper_size) {
+    return { answer: `Hồ sơ bé ${baby.name} chưa có cân nặng. Ba mẹ cập nhật cân nặng ở trang Hồ sơ của bé để Mai chọn đúng size bỉm.`, items: [] };
+  }
+  const products = await dbQuery(`SELECT ${babyProductCols}
+    FROM products p LEFT JOIN brands b ON b.id=p.brand_id
+    WHERE p.status=1 AND p.sell_online=1 AND p.diaper_size IS NOT NULL`);
+  const items = await attachExpiryInfo(recommendDiapers(products, baby, 6));
+  const head = `Bé ${baby.name} nặng ${String(baby.weight_kg).replace('.', ',')} kg, hợp bỉm size ${baby.diaper_size.label}.`;
+  const answer = items.length
+    ? `${head} Mai đã lọc được ${items.length} sản phẩm đúng size đang còn hàng.`
+    : `${head} Cửa hàng hiện chưa còn bỉm đúng size này, ba mẹ liên hệ cửa hàng để được báo khi có hàng.`;
   return { answer, items };
 };
 
@@ -72,12 +89,12 @@ const getProductContent = async (question, answer, baby = null) => {
   const products = await dbQuery(`
     SELECT p.id, p.name, p.slug, p.image, p.price, p.sale_price, p.stock, p.usage_days,
       p.audience, p.stage_min_months, p.stage_max_months, p.cmpa_safe, p.lactose_free,
-      p.age_range, p.origin, p.weight, p.ingredients, p.benefits,
+      p.diaper_size, p.fit_min_kg, p.fit_max_kg, p.age_range, p.origin, p.weight, p.ingredients, p.benefits,
       c.name AS category_name, b.name AS brand_name
     FROM products p
     LEFT JOIN categories c ON c.id=p.category_id
     LEFT JOIN brands b ON b.id=p.brand_id
-    WHERE p.status=1
+    WHERE p.status=1 AND p.sell_online=1
     ORDER BY p.is_featured DESC, p.id DESC
     LIMIT 80
   `);
@@ -127,6 +144,17 @@ export const chat = async (req, res) => {
     const baby = req.user?.id ? await getDefaultBaby(req.user.id).catch(() => null) : null;
 
     // Tư vấn theo hồ sơ phải dùng bộ lọc sản phẩm trong CSDL, không để mô hình tự đặt tên sản phẩm.
+    if (baby && isDiaperRequest(message)) {
+      const diapers = await getDiaperContent(baby);
+      return ok(res, 'Thành công', {
+        message_id: null,
+        conversation_id: req.body.conversation_id || '',
+        answer: diapers.answer,
+        suggestions: ['Gợi ý sữa cho bé', 'Xem hành trình chăm sóc của bé'],
+        rich_content: { products: diapers.items, orders: [], comparison: null }
+      });
+    }
+
     if (baby && isBabyRecommendationRequest(message)) {
       const recommendation = await getBabyRecommendationContent(baby);
       return ok(res, 'Thành công', {

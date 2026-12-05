@@ -1,12 +1,12 @@
 import { query } from '../config/db.js';
 import { fail, ok } from '../utils/response.js';
 import { todayVN } from '../utils/expiry.js';
-import { buildCareJourney, CONDITIONS, checkProductForBaby, describeBaby, formulaStage, parseConditions, recommendForBaby, replenishmentDue } from '../utils/babyAdvice.js';
+import { buildCareJourney, CONDITIONS, checkProductForBaby, describeBaby, formulaStage, parseConditions, recommendDiapers, recommendForBaby, replenishmentDue } from '../utils/babyAdvice.js';
 import { attachExpiryInfo } from '../services/stock.service.js';
 
 const productCols = `p.id, p.name, p.slug, p.image, p.price, p.sale_price, p.stock, p.usage_days, p.age_range, p.benefits,
   p.short_description, p.audience, p.stage_min_months, p.stage_max_months, p.cmpa_safe, p.lactose_free, p.net_weight_g,
-  b.name AS brand_name`;
+  p.diaper_size, p.fit_min_kg, p.fit_max_kg, p.variant_group, p.variant_label, p.category_id, b.name AS brand_name`;
 
 const loadBabies = async (userId) =>
   (await query('SELECT * FROM baby_profiles WHERE user_id=? ORDER BY is_default DESC, id', [userId])).map((b) => describeBaby(b, todayVN()));
@@ -105,8 +105,10 @@ export const babyRecommendations = async (req, res, next) => {
   try {
     const baby = await getDefaultBaby(req.user.id, req.params.id);
     if (!baby) return fail(res, 404, 'Không tìm thấy hồ sơ bé');
-    const products = await query(`SELECT ${productCols} FROM products p LEFT JOIN brands b ON b.id=p.brand_id WHERE p.status=1 AND p.audience='CHILD'`);
+    const products = await query(`SELECT ${productCols} FROM products p LEFT JOIN brands b ON b.id=p.brand_id WHERE p.status=1 AND p.sell_online=1 AND p.audience='CHILD'`);
     const items = await attachExpiryInfo(recommendForBaby(products, baby));
+    const diaperProducts = await query(`SELECT ${productCols} FROM products p LEFT JOIN brands b ON b.id=p.brand_id WHERE p.status=1 AND p.sell_online=1 AND p.diaper_size IS NOT NULL`);
+    const diapers = await attachExpiryInfo(recommendDiapers(diaperProducts, baby));
     const journey = buildCareJourney(baby);
     const stageProducts = {};
     await Promise.all(journey.stages.map(async (stage) => {
@@ -122,7 +124,7 @@ export const babyRecommendations = async (req, res, next) => {
       : baby.conditions.includes('CMPA') || baby.conditions.includes('LACTOSE')
         ? `Cửa hàng hiện chưa có sữa phù hợp cho bé ${baby.condition_labels.join(', ').toLowerCase()}. Bố mẹ nên hỏi bác sĩ để chọn sữa chuyên biệt.`
         : 'Cửa hàng hiện chưa có sản phẩm còn hàng đúng giai đoạn của bé.';
-    ok(res, 'Thành công', { baby, journey, stage_products: stageProducts, items, note });
+    ok(res, 'Thành công', { baby, journey, stage_products: stageProducts, items, diapers, note });
   } catch (err) {
     next(err);
   }
@@ -151,7 +153,7 @@ export const replenishment = async (req, res, next) => {
          SUM(od.quantity) AS quantity, p.usage_days, p.name, p.slug, p.image, p.price, p.sale_price, p.stock, b.name AS brand_name
        FROM order_details od
        JOIN orders o ON o.id=od.order_id AND o.order_status <> 'CANCELLED'
-       JOIN products p ON p.id=od.product_id AND p.status=1
+       JOIN products p ON p.id=od.product_id AND p.status=1 AND p.sell_online=1
        LEFT JOIN brands b ON b.id=p.brand_id
        WHERE o.user_id=?
        GROUP BY o.id, od.product_id`,

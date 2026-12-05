@@ -7,6 +7,7 @@ import {
   getRequestedPaymentStatuses,
   isBabyRecommendationRequest,
   isComparisonRequest,
+  isDiaperRequest,
   isOrderRequest,
   isProductRequest,
   selectOrdersByIds,
@@ -78,4 +79,9 @@ test('selects order API results using Dify metadata order', () => {
     stripOrderMetadata(answer),
     '✅ Tìm thấy 2 đơn hàng chưa thanh toán của bạn.'
   );
+});
+
+test('nhận ra câu hỏi chọn bỉm cho bé, không nhầm câu hỏi chính sách', () => {
+  ['Gợi ý bỉm cho bé', 'Bé nhà mình mặc bỉm size nào?', 'tu van ta quan cho be'].forEach((q) => assert.equal(isDiaperRequest(q), true, q));
+  ['Bỉm đã bóc có đổi trả được không?', 'Gợi ý sữa cho bé'].forEach((q) => assert.equal(isDiaperRequest(q), false, q));
 });
