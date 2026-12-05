@@ -30,7 +30,8 @@ const spec = {
     { name: 'Batches', description: 'Lô hàng – hạn sử dụng (FEFO)' },
     { name: 'Babies', description: 'Hồ sơ bé – tư vấn, cảnh báo, nhắc mua lại' },
     { name: 'Statistics' },
-    { name: 'Upload' }
+    { name: 'Upload' },
+    { name: 'POS', description: 'Bán tại quầy (nhân viên, admin)' }
   ],
   components: {
     securitySchemes: {
@@ -358,6 +359,30 @@ const spec = {
         responses: { 200: { description: 'OK' } }
       }
     },
+    '/api/products/lines': {
+      post: {
+        tags: ['Products'],
+        summary: 'Thêm sản phẩm nhiều size (admin): thông tin chung + mảng sizes [{ label, price, … }]',
+        security: bearer,
+        responses: { 200: { description: '{ ids }' }, 409: { description: 'Trùng tên sản phẩm' }, 422: { description: 'Size không hợp lệ' } }
+      }
+    },
+    '/api/products/lines/{id}': {
+      put: {
+        tags: ['Products'],
+        summary: 'Sửa sản phẩm nhiều size (admin): thông tin chung áp cho mọi size, thêm hoặc bỏ size',
+        security: bearer,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        responses: { 200: { description: '{ ids }' }, 409: { description: 'Trùng tên, hoặc size bỏ đi đã có đơn hàng/lô hàng' } }
+      },
+      delete: {
+        tags: ['Products'],
+        summary: 'Xóa sản phẩm cùng mọi size (admin)',
+        security: bearer,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        responses: { 200: { description: 'OK' } }
+      }
+    },
     '/api/products/slug/{slug}': {
       get: {
         tags: ['Products'],
@@ -622,15 +647,90 @@ const spec = {
     '/api/users': {
       get: {
         tags: ['Users'],
-        summary: 'Danh sách khách hàng (role=user)',
+        summary: 'Danh sách tài khoản khách hàng hoặc nhân viên (admin)',
         security: bearer,
+        parameters: [{ name: 'role', in: 'query', schema: { type: 'string', enum: ['user', 'staff'] } }],
         responses: { 200: { description: 'OK' } }
       }
+    },
+    '/api/products/{id}/units': {
+      get: { tags: ['Products'], summary: 'Đơn vị bán và mã vạch của sản phẩm (nhân viên)', security: bearer,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 200: { description: '[{ id, name, factor, barcode, price }]' } } },
+      put: { tags: ['Products'], summary: 'Thay toàn bộ đơn vị và mã vạch (admin)', security: bearer,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { units: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, factor: { type: 'integer', minimum: 1 }, barcode: { type: 'string', nullable: true }, price: { type: 'number' } } } } } } } } },
+        responses: { 200: { description: 'OK' }, 409: { description: 'Mã vạch đã dùng cho sản phẩm khác' }, 422: { description: 'Dữ liệu không hợp lệ' } } }
+    },
+    '/api/users/staff': {
+      post: { tags: ['Users'], summary: 'Tạo tài khoản nhân viên quầy (admin)', security: bearer,
+        requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { full_name: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, password: { type: 'string', minLength: 6 } } } } } },
+        responses: { 200: { description: '{ id }' }, 409: { description: 'Email đã tồn tại' }, 422: { description: 'Dữ liệu không hợp lệ' } } }
+    },
+    '/api/pos/stream': {
+      get: { tags: ['POS'], summary: 'Kênh đẩy (SSE) của máy quầy: báo đang liên lạc, đưa đơn web mới xuống quầy', security: [{ bearerAuth: [] }], responses: { 200: { description: 'text/event-stream' } } }
+    },
+    '/api/orders/store-status': {
+      get: { tags: ['Orders'], summary: 'Quầy có đang mất liên lạc không, và ngưỡng hàng còn ít', responses: { 200: { description: '{ cautious, threshold }' } } }
+    },
+    '/api/pos/catalog': {
+      get: { tags: ['POS'], summary: 'Danh mục cho quầy: đơn vị, mã vạch, lô còn hạn, giảm giá', security: bearer, responses: { 200: { description: '{ generated_at, products }' } } }
+    },
+    '/api/pos/zalopay': {
+      post: { tags: ['POS'], summary: 'Tạo giao dịch ZaloPay cho đơn đang bán tại quầy', security: bearer, requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { amount: { type: 'integer' }, receipt_code: { type: 'string' } } } } } }, responses: { 200: { description: '{ txn_ref, pay_url, amount }' }, 400: { description: 'Chưa có khóa ZaloPay' } } }
+    },
+    '/api/pos/zalopay/{txn}': {
+      get: { tags: ['POS'], summary: 'Hỏi trạng thái giao dịch ZaloPay tại quầy', security: bearer, parameters: [{ name: 'txn', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: '{ status, amount }' } } }
+    },
+    '/api/pos/sales': {
+      get: { tags: ['POS'], summary: 'Đơn tại quầy theo ngày, tìm theo mã hoặc SĐT (q)', security: bearer,
+        parameters: [{ name: 'q', in: 'query', schema: { type: 'string' } }, { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } }, { name: 'needs_review', in: 'query', schema: { type: 'integer', enum: [1] } }],
+        responses: { 200: { description: 'Danh sách đơn kèm dòng hàng và lệch kho' } } },
+      post: { tags: ['POS'], summary: 'Tạo đơn tại quầy (gửi lại cùng client_uuid không tạo thêm)', security: bearer,
+        requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { client_uuid: { type: 'string', format: 'uuid' }, receipt_code: { type: 'string' }, sold_at: { type: 'string', format: 'date-time' }, payment_method: { type: 'string', enum: ['CASH', 'QR_TRANSFER'] }, discount_amount: { type: 'number' }, customer_id: { type: 'integer', nullable: true }, seller_id: { type: 'integer', description: 'Người bán, khi đơn được người khác gửi bù' }, zalopay_txn: { type: 'string', description: 'Giao dịch ZaloPay đã đưa khách, được ghi lại khi cổng xác nhận đủ tiền' }, items: { type: 'array', items: { type: 'object', properties: { product_id: { type: 'integer' }, unit_id: { type: 'integer', nullable: true }, unit_name: { type: 'string' }, unit_factor: { type: 'integer' }, quantity: { type: 'integer' }, unit_price: { type: 'number' }, clearance_discount: { type: 'number', description: 'Tiền trừ trên dòng cho phần lấy từ lô cận date' } } } } } } } } },
+        responses: { 200: { description: '{ id, receipt_code, total_amount, duplicate, needs_review, shortages }' }, 422: { description: 'Đơn không hợp lệ' } } }
+    },
+    '/api/pos/overview': {
+      get: { tags: ['POS'], summary: 'Tổng quan hôm nay: doanh thu, 7 ngày, việc cần làm', security: bearer, responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/summary': {
+      get: { tags: ['POS'], summary: 'Tổng kết một ngày: bán, trả, thu chi, chốt quỹ', security: bearer, parameters: [{ name: 'date', in: 'query', schema: { type: 'string', format: 'date' } }], responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/closings': {
+      post: { tags: ['POS'], summary: 'Chốt quỹ hôm nay', security: bearer, requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { opening_cash: { type: 'number' }, counted_cash: { type: 'number' }, note: { type: 'string' } } } } } }, responses: { 200: { description: '{ expected_cash, difference }' } } }
+    },
+    '/api/pos/sales/{id}': {
+      get: { tags: ['POS'], summary: 'Chi tiết một đơn quầy kèm số đã trả', security: bearer, parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/sales/{id}/returns': {
+      post: { tags: ['POS'], summary: 'Khách trả hàng (gửi lại cùng client_uuid không hoàn thêm)', security: bearer, parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { client_uuid: { type: 'string', format: 'uuid' }, refund_method: { type: 'string', enum: ['CASH', 'QR_TRANSFER'] }, reason: { type: 'string' }, items: { type: 'array', items: { type: 'object', properties: { order_detail_id: { type: 'integer' }, quantity: { type: 'integer' }, restock: { type: 'boolean' } } } } } } } } }, responses: { 200: { description: '{ id, refund_amount, duplicate }' } } }
+    },
+    '/api/pos/customers': {
+      get: { tags: ['POS'], summary: 'Tìm khách theo tên hoặc số điện thoại', security: bearer, parameters: [{ name: 'q', in: 'query', schema: { type: 'string' } }], responses: { 200: { description: 'OK' } } },
+      post: { tags: ['POS'], summary: 'Thêm khách', security: bearer, requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, note: { type: 'string' } } } } } }, responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/customers/{id}': {
+      get: { tags: ['POS'], summary: 'Khách và lịch sử mua', security: bearer, parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/cash': {
+      get: { tags: ['POS'], summary: 'Sổ thu chi theo ngày', security: bearer, parameters: [{ name: 'date', in: 'query', schema: { type: 'string', format: 'date' } }], responses: { 200: { description: 'OK' } } },
+      post: { tags: ['POS'], summary: 'Lập phiếu thu hoặc chi', security: bearer, requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { type: { type: 'string', enum: ['IN', 'OUT'] }, method: { type: 'string', enum: ['CASH', 'QR_TRANSFER'] }, amount: { type: 'number' }, category: { type: 'string' }, note: { type: 'string' } } } } } }, responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/cash/{id}/void': {
+      post: { tags: ['POS'], summary: 'Hủy phiếu thu chi (admin)', security: bearer, parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/sales/{id}/void': {
+      post: { tags: ['POS'], summary: 'Hủy đơn quầy trong ngày, trả hàng về lô (admin)', security: bearer,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 200: { description: 'OK' } } }
+    },
+    '/api/pos/stock-issues/{id}/resolve': {
+      post: { tags: ['POS'], summary: 'Ghi nhận đã xử lý lệch kho (admin)', security: bearer,
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { note: { type: 'string' } } } } } }, responses: { 200: { description: 'OK' } } }
     },
     '/api/users/{id}/status': {
       put: {
         tags: ['Users'],
-        summary: 'Khóa / mở khách hàng',
+        summary: 'Khóa / mở tài khoản khách hàng hoặc nhân viên',
         security: bearer,
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
         requestBody: {

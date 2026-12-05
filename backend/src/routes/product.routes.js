@@ -1,7 +1,9 @@
 import express from 'express';
 import { body } from 'express-validator';
 import { bestSelling, createProduct, deleteProduct, featured, getAllProductsAdmin, getProduct, getProductBySlug, getProducts, latest, updateProduct } from '../controllers/product.controller.js';
-import { adminOnly, auth } from '../middlewares/auth.js';
+import { createLine, deleteLine, updateLine } from '../controllers/productLine.controller.js';
+import { listUnits, saveUnits } from '../controllers/unit.controller.js';
+import { adminOnly, auth, staffOnly } from '../middlewares/auth.js';
 import { validate } from '../middlewares/error.js';
 
 const router = express.Router();
@@ -12,7 +14,12 @@ router.get('/admin/all', auth, adminOnly, getAllProductsAdmin);
 router.get('/slug/:slug', getProductBySlug);
 router.get('/', getProducts);
 router.get('/:id', getProduct);
+router.get('/:id/units', auth, staffOnly, listUnits);
+router.put('/:id/units', auth, adminOnly, saveUnits);
 router.post('/', auth, adminOnly, [body('name').notEmpty().withMessage('Vui lòng nhập tên sản phẩm'), body('price').isFloat({ min: 0 }).withMessage('Giá không hợp lệ')], validate, createProduct);
+router.post('/lines', auth, adminOnly, createLine);
+router.put('/lines/:id', auth, adminOnly, updateLine);
+router.delete('/lines/:id', auth, adminOnly, deleteLine);
 router.put('/:id', auth, adminOnly, updateProduct);
 router.delete('/:id', auth, adminOnly, deleteProduct);
 export default router;
