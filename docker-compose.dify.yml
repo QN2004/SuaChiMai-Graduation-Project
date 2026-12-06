@@ -1,0 +1,9 @@
+# Ghi đè cho Dify, được gộp cùng dify/docker-compose.yaml qua mục include của docker-compose.yml.
+# Dify gốc đặt các dịch vụ này sau profile; dự án luôn khởi động chúng.
+services:
+  db_postgres:
+    profiles: !override []
+  weaviate:
+    profiles: !override []
+  api_websocket:
+    profiles: !override []

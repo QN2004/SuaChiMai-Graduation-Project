@@ -1,7 +1,9 @@
 name: suachimai
 
 include:
-  - path: ./dify/docker-compose.yaml
+  - path:
+      - ./dify/docker-compose.yaml
+      - ./docker-compose.dify.yml
 
 services:
   mysql:
@@ -60,6 +62,8 @@ services:
       DIFY_TIMEOUT_MS: ${DIFY_TIMEOUT_MS:-120000}
       NEAR_EXPIRY_PERCENT: ${NEAR_EXPIRY_PERCENT:-15}
       DELIVERY_DAYS: ${DELIVERY_DAYS:-7}
+      STORE_OPEN: ${STORE_OPEN:-07:00-21:00}
+      GUARD_THRESHOLD: ${GUARD_THRESHOLD:-5}
       ZALOPAY_APP_ID: ${ZALOPAY_APP_ID:-}
       ZALOPAY_KEY1: ${ZALOPAY_KEY1:-}
       ZALOPAY_KEY2: ${ZALOPAY_KEY2:-}
@@ -79,14 +83,6 @@ services:
         condition: service_completed_successfully
       nginx:
         condition: service_started
-
-  # Upstream Dify gates these behind profiles. This project always starts them.
-  db_postgres:
-    profiles: !override []
-  weaviate:
-    profiles: !override []
-  api_websocket:
-    profiles: !override []
 
   frontend:
     build:
