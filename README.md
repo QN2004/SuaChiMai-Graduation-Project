@@ -24,6 +24,22 @@ Lần sau: data còn trong volume → `db-init` **skip** import.
 
 **Admin mẫu:** `admin@gmail.com` / `123456`
 
+**Nhân viên quầy mẫu:** `nhanvien@gmail.com` / `123456`, đăng nhập sẽ vào trang bán tại quầy `/pos`. Database tạo từ trước cần chạy lần lượt `database/migrations/2026-12-05-pos.sql` và `database/migrations/2026-12-05-pos-quay.sql`, rồi admin tạo nhân viên ở trang Tài khoản.
+
+**Cài quầy lên laptop:** mở `/pos` bằng Chrome hoặc Edge, bấm **Cài vào máy** trên thanh trên cùng. Cần `localhost` hoặc `https`; truy cập bằng địa chỉ IP nội bộ qua `http` sẽ không cài được. Mất mạng quầy vẫn bán theo danh mục lưu trên máy, đơn tự gửi khi có mạng. Database tạo từ trước chạy thêm `database/migrations/2026-12-05-pos-offline.sql`.
+
+**Quầy mất liên lạc:** khi không còn máy quầy nào kết nối quá 1 phút trong giờ mở cửa (`STORE_OPEN`, mặc định `07:00-21:00`), web không nhận đặt sản phẩm còn từ `GUARD_THRESHOLD` (mặc định 5) trở xuống.
+
+**Bỉm / tã:** dữ liệu mẫu có 12 sản phẩm bỉm thật (Moony, Merries, Bobby; size NB–XXL, tên và dải cân theo bao bì, giá tham khảo, ảnh từ kidsplaza.vn và concung.com dùng minh họa); hồ sơ bé gợi ý bỉm theo cân nặng. Bỉm và sữa cùng dòng khác size/khối lượng hiển thị thành một thẻ có nút chọn (cột `variant_group`, `variant_label`; mỗi size vẫn có giá, tồn, lô riêng). Ở trang quản trị, mỗi dòng là **một sản phẩm**: bật **Có nhiều size / quy cách**, nhập thông tin chung một lần và giá, quy cách, mã vạch trong bảng size (trong CSDL mỗi size là một dòng `products`, thông tin chung được ghi đồng loạt). Database tạo từ trước chạy thêm `database/migrations/2026-12-05-diapers.sql`.
+
+**Mã vạch:** hàng chưa nhập mã của nhà sản xuất được quầy cấp sẵn mã nội bộ EAN-13 đầu `20` (suy ra từ mã sản phẩm) cho đơn vị lẻ; nhập mã thật trong phần Đơn vị bán của trang quản trị thì mã thật thay thế. Ảnh mã demo ở `docs/barcode-demo/`.
+
+**ZaloPay tại quầy:** chọn **ZaloPay** ở đơn đang bán thì quầy hiện mã QR đúng số tiền (dùng chung khóa sandbox ở mục Thanh toán online bên dưới), in được phiếu tạm tính có mã cho khách quét, và tự lưu đơn khi cổng báo đã nhận đủ tiền. Mất mạng hoặc chưa có khóa thì không tạo được mã: nhận tiền mặt, hoặc tự kiểm tra tiền rồi đánh dấu **Đã thấy tiền về**.
+
+**Thử mất mạng:** nút **Ngắt mạng** trên quầy cắt kết nối của riêng các trang `/pos` (đơn nằm trong hàng đợi, bấm **Nối lại** thì gửi); web bán hàng vẫn chạy, và sau khoảng 60 giây trong giờ mở cửa sẽ vào chế độ thận trọng như khi quầy mất mạng thật.
+
+**Thiết bị ở quầy:** máy quét cầm tay loại gõ như bàn phím (USB hoặc không dây) cắm là dùng; loại cài ở chế độ cổng COM thì bấm cho phép một lần ở nút phích cắm. Cũng quét được bằng camera: camera của máy, hoặc camera điện thoại qua Camo / iVCam (phải cài app trên cả điện thoại và máy tính). Camera đã bật thì quét liên tục cho tới khi tắt, camera điện thoại mới xuất hiện thì tự mở, mã còn nằm trong khung chỉ cộng một lần. Mã nằm ngang hay dọc đều đọc được, nên điện thoại cầm dọc vẫn quét được; nút xoay chỉ để xoay hình xem. App gõ mã sang máy tính như Barcode to PC được nhận như máy quét cầm tay.
+
 ## Lệnh hay dùng
 
 ```bash
