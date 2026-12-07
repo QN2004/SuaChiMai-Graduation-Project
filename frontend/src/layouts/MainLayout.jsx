@@ -3,6 +3,7 @@ import {
   FaBars,
   FaBoxOpen,
   FaClock,
+  FaDownload,
   FaEnvelope,
   FaFacebookF,
   FaFacebookMessenger,
@@ -21,6 +22,8 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import ChatWidget from '../components/chat/ChatWidget';
+import OfflineNote from '../components/OfflineNote';
+import { useInstall } from '../utils/pwa';
 
 export default function MainLayout() {
   const [open, setOpen] = useState(false);
@@ -31,6 +34,7 @@ export default function MainLayout() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const accountRef = useRef(null);
+  const install = useInstall();
 
   useDocumentMeta({
     title: 'Sữa Chi Mai | Cửa hàng sữa chính hãng',
@@ -161,6 +165,7 @@ export default function MainLayout() {
         </div>
       </header>
 
+      <OfflineNote />
       <main><Outlet /></main>
 
       <ChatWidget key={user?.id || 'guest'} />
@@ -173,6 +178,7 @@ export default function MainLayout() {
             <span>Chính hãng</span>
             <span>Tư vấn tận tâm</span>
           </div>
+          {install && <button type="button" className="btn footer-install" onClick={install}><FaDownload /> Cài ứng dụng</button>}
         </div>
 
         <div className="footer-section">

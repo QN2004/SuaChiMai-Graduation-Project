@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Sữa Chi Mai",
+  "short_name": "Sữa Chi Mai",
+  "description": "Cửa hàng sữa và dinh dưỡng chính hãng tại Đại Nghĩa, Đại Lộc, Quảng Nam.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#d6336c",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/pos-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/pos-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/pos-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

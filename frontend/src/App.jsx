@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { useManifest } from './utils/pwa';
 import ScrollToTop from './components/ScrollToTop';
 import MainLayout from './layouts/MainLayout';
 import AdminLayout from './layouts/AdminLayout';
@@ -31,6 +32,8 @@ import PosStockPage from './pos/pages/StockPage';
 import PosDayHub from './pos/pages/DayHub';
 
 export default function App() {
+  useManifest(useLocation().pathname);
+
   return (
     <>
     <ScrollToTop />

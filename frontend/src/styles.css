@@ -10112,3 +10112,6 @@ del { color: var(--muted); }
 .size-card-foot img { width: 44px; height: 44px; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 8px; }
 .size-card .unit-editor { grid-column: 1 / -1; }
 @media (max-width: 900px) { .size-card { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.offline-note { margin: 0; padding: 10px 16px; background: #fff4d6; color: #6b4e00; text-align: center; font-size: 14px; }
+.footer-install { margin-top: 14px; }

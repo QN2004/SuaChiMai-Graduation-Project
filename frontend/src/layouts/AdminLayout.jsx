@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import useDocumentMeta from '../hooks/useDocumentMeta';
+import OfflineNote from '../components/OfflineNote';
 
 const navGroups = [
   {
@@ -124,6 +125,7 @@ export default function AdminLayout() {
             <span>Xem cửa hàng</span>
           </NavLink>
         </header>
+        <OfflineNote />
         <div className="admin-content">
           <Outlet />
         </div>

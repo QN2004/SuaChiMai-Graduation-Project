@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useUiFeedback } from '../context/UiFeedbackContext';
 import useDocumentMeta from '../hooks/useDocumentMeta';
 import { loadBoard, saveBoard } from './board';
-import useInstall from './useInstall';
+import { useInstall } from '../utils/pwa';
 import useSync from './useSync';
 import useDevices from './useDevices';
 import CameraScanner from './CameraScanner';

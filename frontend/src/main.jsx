@@ -7,8 +7,11 @@ import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';
 import { UiFeedbackProvider } from './context/UiFeedbackContext.jsx';
+import { startPwa } from './utils/pwa.js';
 import './styles.css';
 import './features.css';
+
+startPwa();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

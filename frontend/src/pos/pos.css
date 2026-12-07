@@ -413,3 +413,6 @@
   .pos-shelf-bar > .pos-seg { flex: 1 0 100%; }
   .pos-views { margin-left: 0; }
 }
+
+/* Cài trên điện thoại: chừa chỗ cho thanh vuốt ở đáy màn hình. */
+.pos-app { box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom); }
