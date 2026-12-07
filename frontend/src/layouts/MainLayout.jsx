@@ -99,7 +99,7 @@ export default function MainLayout() {
           <div className="header-hotline">
             <span className="header-hotline-icon"><FaPhoneAlt /></span>
             <span className="header-hotline-text">
-              <strong>0987 654 321</strong>
+              <strong>0358 113 677</strong>
               <small>7:00 - 22:00 mỗi ngày</small>
             </span>
           </div>
@@ -182,7 +182,7 @@ export default function MainLayout() {
 
         <div className="footer-section">
           <strong>Liên hệ</strong>
-          <p className="footer-info"><FaPhoneAlt /> 0987 654 321</p>
+          <p className="footer-info"><FaPhoneAlt /> 0358 113 677</p>
           <p className="footer-info"><FaEnvelope /> suachimai.dailoc@gmail.com</p>
         </div>
 

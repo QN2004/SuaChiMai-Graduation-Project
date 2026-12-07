@@ -44,7 +44,7 @@ export default function ContactPage() {
 
             <div className="contact-info-list">
               <InfoItem icon={<FaMapMarkerAlt />} title="Địa chỉ" text="Đại Nghĩa, Đại Lộc, Quảng Nam" />
-              <InfoItem icon={<FaPhoneAlt />} title="Hotline" text="0987 654 321" href="tel:0987654321" />
+              <InfoItem icon={<FaPhoneAlt />} title="Hotline" text="0358 113 677" href="tel:0358113677" />
               <InfoItem icon={<FaEnvelope />} title="Email" text="suachimai.dailoc@gmail.com" href="mailto:suachimai.dailoc@gmail.com" />
               <InfoItem icon={<FaClock />} title="Giờ mở cửa" text="7:00 - 22:00, tất cả các ngày" />
             </div>
