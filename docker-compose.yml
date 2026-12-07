@@ -40,7 +40,8 @@ services:
       SQL_DIR: /sql
     volumes:
       - ./database:/sql:ro
-    entrypoint: ["bash", "/sql/docker-init.sh"]
+    # Bỏ ký tự CR trước khi chạy: bản clone trên Windows có thể đổi script sang CRLF.
+    entrypoint: ["bash", "-c", "bash <(tr -d '\\r' < /sql/docker-init.sh)"]
     restart: "no"
 
   backend:
